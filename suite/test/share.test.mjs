@@ -20,7 +20,7 @@ before(async () => {
 	sharing = ((await ana.boot()).core?.features ?? []).includes("sharing");
 	if (!sharing) return;
 	// the web Core keeps its address across a restart: the shares name it
-	relay = await Core.start({ env: { ZIMMO_RELAY: "1", ZIMMO_PORT: "4647" } });
+	relay = await Core.start({ env: { ZIMMO_RELAY: "1", ZIMMO_PORT: "4647" }, small: true });
 	theirs = await Core.start();
 	ben = new Person(theirs, { device: "desktop" });
 	await ben.setup({ name: "Ben", password: "open sesame" });

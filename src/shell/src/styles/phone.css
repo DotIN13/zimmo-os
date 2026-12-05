@@ -84,7 +84,7 @@
 .pcard .buttons button {
 	padding: 8px 14px;
 	border-radius: var(--r-button);
-	background: #ffffffb3;
+	background: var(--field);
 	font-size: 14px;
 	font-weight: 600;
 }
@@ -105,7 +105,7 @@
 	color: var(--muted);
 }
 .pcard .bar {
-	background: #ffffffb3;
+	background: var(--well);
 }
 .pcard .sub {
 	font-size: 13px;

@@ -24,9 +24,11 @@
 //! TEXT font size spacing flags lineheight n paint (x y w words)×n      flags 1 underline 2 strikethrough
 //! ICON name w h weight paint     an icon from a library, "lucide/rocket", fitted to the box
 //! PLACEHOLDER w h label kind     0 a web page, 1 something this engine does not draw, 2 a broken instance
+//! BACKDROP radius                blur what is already drawn under the current shape (a background blur)
 //!
 //! paint:  0 colour  |  1 x0 y0 x1 y1 n (at colour)×n  |  2 cx cy rx ry n (at colour)×n
 //!         |  3 cx cy start n (at colour)×n  |  4 url mode opacity      mode 0 stretch 1 fill 2 fit
+//!         |  5 w h n (x y colour)×n             a mesh gradient: colours at points of the box, blended
 //! ```
 
 use serde_json::Value;
@@ -55,6 +57,7 @@ pub const INNER: f32 = 24.0;
 pub const TEXT: f32 = 30.0;
 pub const ICON: f32 = 31.0;
 pub const PLACEHOLDER: f32 = 32.0;
+pub const BACKDROP: f32 = 25.0;
 
 /// The strings a display list names, by number. It only grows, so the page keeps what it was sent.
 #[derive(Default)]
@@ -113,6 +116,8 @@ pub enum Paint {
 	Radial { center: (f64, f64), radius: (f64, f64), stops: Vec<(f64, String)> },
 	Conic { center: (f64, f64), start: f64, stops: Vec<(f64, String)> },
 	Image { url: String, mode: u8, opacity: f64 },
+	/// A mesh gradient: each colour at its point, in the box's own pixels.
+	Mesh { size: (f64, f64), points: Vec<(f64, f64, String)> },
 }
 
 /// A fill as a paint over a `w` × `h` box, or `None` when it draws nothing.
@@ -127,6 +132,24 @@ pub fn paint_of(vars: &Vars, fill: &Value, theme: &Theme, w: f64, h: f64) -> Opt
 	let alpha = vars.num(object.get("opacity"), theme, 1.0);
 	match object.get("type").and_then(Value::as_str).unwrap_or("") {
 		"color" | "solid" => vars.color(object.get("color"), theme).map(|c| Paint::Solid(css(c))),
+		"mesh_gradient" => {
+			let cols = object.get("columns").and_then(Value::as_u64).unwrap_or(2).max(2) as usize;
+			let rows = object.get("rows").and_then(Value::as_u64).unwrap_or(2).max(2) as usize;
+			let colors = object.get("colors").and_then(Value::as_array)?;
+			let given = object.get("points").and_then(Value::as_array);
+			let mut points = Vec::new();
+			for (k, c) in colors.iter().enumerate().take(cols * rows) {
+				let Some(mut rgba) = vars.color(Some(c), theme) else { continue };
+				rgba[3] *= alpha as f32;
+				// a point is [x, y], or { position: [x, y], handles }: the handles are left out here
+				let at = given.and_then(|p| p.get(k)).and_then(|p| p.as_array().or_else(|| p.get("position").and_then(Value::as_array)));
+				let (gx, gy) = ((k % cols) as f64 / (cols - 1) as f64, (k / cols) as f64 / (rows - 1) as f64);
+				let x = at.and_then(|a| a.first()).and_then(Value::as_f64).unwrap_or(gx);
+				let y = at.and_then(|a| a.get(1)).and_then(Value::as_f64).unwrap_or(gy);
+				points.push((x * w, y * h, css(rgba)));
+			}
+			(!points.is_empty()).then_some(Paint::Mesh { size: (w, h), points })
+		}
 		"gradient" => {
 			let mut stops: Vec<(f64, String)> = object
 				.get("colors")
@@ -294,6 +317,15 @@ pub fn effects_of(vars: &Vars, props: &Props, theme: &Theme) -> (Vec<Shadow>, f6
 	(shadows, blur)
 }
 
+/// A background blur's radius: what lies under the item is blurred inside its shape.
+pub fn backdrop_of(vars: &Vars, props: &Props, theme: &Theme) -> f64 {
+	fills_of(props.get("effect"))
+		.into_iter()
+		.filter(|e| vars.bool(e.get("enabled"), theme, true) && e.get("type").and_then(Value::as_str) == Some("background_blur"))
+		.map(|e| vars.num(e.get("radius"), theme, 0.0).max(0.0))
+		.fold(0.0, f64::max)
+}
+
 /// The words' colour when a text names none.
 pub fn default_ink(dark: bool) -> &'static str {
 	if dark { "#e6e6e6" } else { "#1f2328" }
@@ -319,6 +351,14 @@ pub struct Painter<'a> {
 	pub mute: Option<u32>,
 	/// Added to every item's place: where a lifted item is being carried.
 	pub offset: (f64, f64),
+	/// Comments are drawn as pins; false leaves them out.
+	pub comments: bool,
+}
+
+/// A comment: a note pen.dev keeps as it is, marked for Canvas to show as a pin (spec
+/// CANVAS-CATCH-UP §2.5).
+pub fn is_comment(props: &Props) -> bool {
+	props.get("metadata").and_then(|m| m.get("type")).and_then(Value::as_str) == Some("zimmo.comment")
 }
 
 impl Painter<'_> {
@@ -338,6 +378,13 @@ impl Painter<'_> {
 				self.stops(out, stops);
 			}
 			Paint::Image { url, mode, opacity } => out.extend([4.0, self.strings.id(url), *mode as f32, *opacity as f32]),
+			Paint::Mesh { size, points } => {
+				out.extend([5.0, size.0 as f32, size.1 as f32, points.len() as f32]);
+				for (x, y, c) in points {
+					let c = self.strings.id(c);
+					out.extend([*x as f32, *y as f32, c]);
+				}
+			}
 		}
 	}
 
@@ -378,6 +425,10 @@ impl Painter<'_> {
 		let (shadows, _) = effects_of(self.vars, props, theme);
 		out.extend_from_slice(shape);
 		self.shadows(out, &shadows, false);
+		let backdrop = backdrop_of(self.vars, props, theme);
+		if backdrop > 0.0 {
+			out.extend([BACKDROP, backdrop as f32]);
+		}
 		for fill in fills_of(props.get("fill")) {
 			if let Some(paint) = paint_of(self.vars, fill, theme, w, h) {
 				out.push(FILL);
@@ -472,6 +523,16 @@ impl Painter<'_> {
 					self.shape(out, closing, item, props, &[PATH, d, even_odd as u8 as f32], false, true);
 				}
 			}
+			"note" if is_comment(props) => {
+				// a pin: round, blue (grey once resolved), a speech mark in it
+				let resolved = props.get("metadata").and_then(|m| m.get("resolved")).and_then(Value::as_bool) == Some(true);
+				let d = w.min(h);
+				let (fill, edge, shade) = (self.strings.id(if resolved { "#8e8e93" } else { "#0a84ff" }), self.strings.id("#ffffff"), self.strings.id("#00000040"));
+				out.extend([ELLIPSE, d as f32, d as f32, SHADOW, 0.0, 2.0, 6.0, 0.0, shade, FILL, 0.0, fill, STROKE, 2.0, 1.0, 0.0, 0.0, 0.0, 0.0, edge]);
+				let name = self.strings.id("lucide/message-circle");
+				out.extend([ICON, name, d as f32, d as f32, 400.0, 0.0, edge]);
+				reach = reach.max(8.0);
+			}
 			"note" | "prompt" | "context" => {
 				let markdown = props.get("metadata").and_then(|m| m.get("type")).and_then(Value::as_str) == Some("decks.markdown");
 				let paper = fills_of(props.get("fill")).into_iter().find_map(|f| paint_of(self.vars, f, &theme, w, h)).unwrap_or_else(|| {
@@ -517,6 +578,33 @@ impl Painter<'_> {
 				}
 			}
 			"group" => {}
+			"connection" => {
+				if let Some([a, b]) = root.ends.get(&i).copied() {
+					// its world is a plain move to its first corner on the stage
+					let (ox, oy) = (item.world.0[4], item.world.0[5]);
+					let (a, b) = (((a.0).0 - ox, (a.0).1 - oy, a.1), ((b.0).0 - ox, (b.0).1 - oy, b.1));
+					let reach_out = ((b.0 - a.0).hypot(b.1 - a.1) * 0.4).clamp(24.0, 160.0);
+					let (c1, c2) = ((a.0 + a.2 .0 * reach_out, a.1 + a.2 .1 * reach_out), (b.0 + b.2 .0 * reach_out, b.1 + b.2 .1 * reach_out));
+					let d = format!("M{} {}C{} {} {} {} {} {}", a.0, a.1, c1.0, c1.1, c2.0, c2.1, b.0, b.1);
+					let stroke = stroke_of(self.vars, props, &theme, w, h);
+					let width = stroke.as_ref().map_or(2.0, |s| s.widths[0]).max(0.5);
+					let paint = stroke.map(|s| s.paint).unwrap_or_else(|| Paint::Solid(if self.dark { "#9a9aa0".into() } else { "#8e8e93".into() }));
+					let id = self.strings.id(&d);
+					out.extend([PATH, id, 0.0, STROKE, width as f32, 0.0, 1.0, 1.0, 0.0]);
+					self.paint(out, &paint);
+					// the head points the way the line arrives
+					let (tx, ty) = (b.0 - c2.0, b.1 - c2.1);
+					let len = tx.hypot(ty).max(1e-6);
+					let (ux, uy) = (tx / len, ty / len);
+					let size = 6.0 + width * 2.0;
+					let (bx, by) = (b.0 - ux * size, b.1 - uy * size);
+					let head = format!("M{} {}L{} {}L{} {}Z", b.0, b.1, bx - uy * size * 0.55, by + ux * size * 0.55, bx + uy * size * 0.55, by - ux * size * 0.55);
+					let id = self.strings.id(&head);
+					out.extend([PATH, id, 0.0, FILL]);
+					self.paint(out, &paint);
+					reach = reach.max(size + width);
+				}
+			}
 			other => {
 				let (label, which) = if other == "browser" {
 					(props.get("name").or(props.get("url")).and_then(Value::as_str).unwrap_or("Web page").to_owned(), 0.0)
@@ -535,7 +623,7 @@ impl Painter<'_> {
 	/// One item and everything under it. Answers the box round all of it on the stage.
 	fn item(&mut self, out: &mut Vec<f32>, root: &Root, i: u32) -> Option<Rect> {
 		let item = &root.items[i as usize];
-		if !item.visible || self.skip.contains(&i) {
+		if !item.visible || self.skip.contains(&i) || (!self.comments && is_comment(item.props(self.doc))) {
 			return None;
 		}
 		let props = item.props(self.doc);
@@ -616,7 +704,7 @@ mod tests {
 		let mut strings = Strings::default();
 		let mut out = Vec::new();
 		for h in &doc.top {
-			let mut p = Painter { doc: &doc, vars: &scene.vars, dark: false, strings: &mut strings, skip: &[], mute: None, offset: (0.0, 0.0) };
+			let mut p = Painter { doc: &doc, vars: &scene.vars, dark: false, strings: &mut strings, skip: &[], mute: None, offset: (0.0, 0.0), comments: true };
 			out.extend(p.root(&scene.roots[h]));
 		}
 		(out, strings)
@@ -688,6 +776,45 @@ mod tests {
 		assert_eq!(out.iter().filter(|v| **v == FILL).count(), 1, "the hidden box draws nothing");
 		assert_eq!(&out[6..9], &[LAYER_BEGIN, 0.5, 0.0]);
 		assert_eq!(out.last(), Some(&LAYER_END));
+	}
+
+	#[test]
+	fn a_mesh_gradient_is_its_colours_at_their_points() {
+		let (out, strings) = list(json!({"children":[{"type":"rectangle","id":"r","width":100,"height":50,"fill":{"type":"mesh_gradient","columns":2,"rows":2,"colors":["#ff0000","#00ff00","#0000ff","#ffffff"],"points":[[0,0],{"position":[1,0]},[0,1],[0.5,1]]}}]}));
+		let at = out.iter().position(|v| *v == FILL).unwrap();
+		assert_eq!(&out[at + 1..at + 5], &[5.0, 100.0, 50.0, 4.0]);
+		assert_eq!(&out[at + 5..at + 7], &[0.0, 0.0]);
+		assert_eq!(out[at + 7], strings.id_of("#ff0000"));
+		assert_eq!(&out[at + 8..at + 10], &[100.0, 0.0], "a point given with its handles");
+		assert_eq!(&out[at + 14..at + 16], &[50.0, 50.0], "points are shares of the box");
+	}
+
+	#[test]
+	fn a_background_blur_blurs_what_is_under_the_shape_before_it_is_filled() {
+		let (out, _) = list(json!({"children":[{"type":"rectangle","id":"r","width":40,"height":40,"fill":"#ffffff80","effect":[{"type":"background_blur","radius":12},{"type":"background_blur","radius":4,"enabled":false}]}]}));
+		let back = out.iter().position(|v| *v == BACKDROP).unwrap();
+		assert_eq!(out[back + 1], 12.0);
+		assert!(back < out.iter().position(|v| *v == FILL).unwrap(), "blurred, then filled over");
+	}
+
+	#[test]
+	fn a_connection_runs_from_side_to_side_and_follows_its_ends() {
+		let file = json!({"children":[
+			{"type":"rectangle","id":"a","x":0,"y":0,"width":100,"height":50,"fill":"#eee"},
+			{"type":"rectangle","id":"b","x":300,"y":0,"width":100,"height":50,"fill":"#eee"},
+			{"type":"connection","id":"c","x":0,"y":0,"source":{"path":"a","anchor":"center"},"target":{"path":"b","anchor":"left"}}
+		]});
+		let mut doc = Document::from_json(file).unwrap();
+		let mut scene = Scene::default();
+		scene.update(&mut doc, &Estimate);
+		let c = doc.top[2];
+		let ends = scene.roots[&c].ends[&0];
+		assert_eq!(ends[0], ((100.0, 25.0), (1.0, 0.0)), "the centre takes the side facing the other end");
+		assert_eq!(ends[1], ((300.0, 25.0), (-1.0, 0.0)));
+		let (out, strings) = list(doc.to_json());
+		let path = out.iter().enumerate().find(|(i, v)| **v == PATH && strings.get(out[i + 1]).starts_with("M0 0C") && strings.get(out[i + 1]).ends_with(" 200 0")).map(|(i, _)| i);
+		assert!(path.is_some(), "a curve from one side to the other, in its own space at the first end");
+		assert_eq!(out.iter().filter(|v| **v == STROKE).count(), 1);
 	}
 
 	impl Strings {

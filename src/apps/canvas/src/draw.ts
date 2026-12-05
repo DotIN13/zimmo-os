@@ -25,6 +25,7 @@ const INNER = 24;
 const TEXT = 30;
 const ICON = 31;
 const PLACEHOLDER = 32;
+const BACKDROP = 25;
 
 export interface View {
 	/** A stage point is on screen at `stage * zoom + (x, y)`, in CSS pixels. */
@@ -93,6 +94,48 @@ function iconShapes(name: string, markup: string): Array<{ path: Path2D; fill: b
 }
 
 /** A shape as an outline in the item's own pixels, grown by `grow` on every side. */
+/** A mesh gradient as a small picture: each pixel the colours of the points, nearer ones weighing
+ *  more (inverse distance), kept by its colours and points so it is made once. */
+const meshes = new Map<string, HTMLCanvasElement>();
+function meshPicture(w: number, h: number, points: Array<[number, number, string]>): HTMLCanvasElement {
+	const key = `${w}|${h}|${points.map((p) => p.join(",")).join(";")}`;
+	let pic = meshes.get(key);
+	if (pic) return pic;
+	const N = 48;
+	pic = document.createElement("canvas");
+	pic.width = pic.height = N;
+	const g = pic.getContext("2d")!;
+	const probe = document.createElement("canvas").getContext("2d")!;
+	const rgba = points.map(([x, y, colour]) => {
+		probe.clearRect(0, 0, 1, 1);
+		probe.fillStyle = "#000";
+		probe.fillStyle = colour;
+		probe.fillRect(0, 0, 1, 1);
+		const d = probe.getImageData(0, 0, 1, 1).data;
+		return [x / Math.max(w, 1e-6), y / Math.max(h, 1e-6), d[0], d[1], d[2], d[3]];
+	});
+	const img = g.createImageData(N, N);
+	for (let py = 0; py < N; py++)
+		for (let px = 0; px < N; px++) {
+			const [u, v] = [(px + 0.5) / N, (py + 0.5) / N];
+			let [sw, r, gg, b, a] = [0, 0, 0, 0, 0];
+			for (const [x, y, cr, cg, cb, ca] of rgba) {
+				const wgt = 1 / Math.pow((u - x) ** 2 + (v - y) ** 2 + 1e-4, 1.5);
+				sw += wgt;
+				r += cr * wgt;
+				gg += cg * wgt;
+				b += cb * wgt;
+				a += ca * wgt;
+			}
+			const o = (py * N + px) * 4;
+			img.data.set([r / sw, gg / sw, b / sw, a / sw], o);
+		}
+	g.putImageData(img, 0, 0);
+	if (meshes.size > 64) meshes.clear();
+	meshes.set(key, pic);
+	return pic;
+}
+
 function outline(shape: Shape, grow = 0): Path2D {
 	const p = new Path2D();
 	if (shape.kind === "rect") {
@@ -135,7 +178,7 @@ export function play(ctx: CanvasRenderingContext2D, list: Float32Array, strings:
 	};
 
 	/** Reads a paint at `i`: how to fill with it, and how many numbers it took. */
-	const paint = (i: number): { style: string | CanvasGradient | null; took: number; picture?: { url: string; mode: number; opacity: number }; around?: [number, number, number, number] } => {
+	const paint = (i: number): { style: string | CanvasGradient | CanvasPattern | null; took: number; picture?: { url: string; mode: number; opacity: number }; around?: [number, number, number, number] } => {
 		const kind = list[i];
 		if (kind === 0) return { style: s(i + 1), took: 2 };
 		if (kind === 1 || kind === 2) {
@@ -161,6 +204,14 @@ export function play(ctx: CanvasRenderingContext2D, list: Float32Array, strings:
 				} catch {}
 			}
 			return { style: g, took: 5 + count * 2 };
+		}
+		if (kind === 5) {
+			const [w, h, count] = [list[i + 1], list[i + 2], list[i + 3]];
+			const points: Array<[number, number, string]> = [];
+			for (let k = 0; k < count; k++) points.push([list[i + 4 + k * 3], list[i + 5 + k * 3], s(i + 6 + k * 3)]);
+			const pattern = c.createPattern(meshPicture(w, h, points), "no-repeat");
+			pattern?.setTransform(new DOMMatrix([w / 48, 0, 0, h / 48, 0, 0]));
+			return { style: pattern, took: 4 + count * 3 };
 		}
 		return { style: null, took: 4, picture: { url: s(i + 1), mode: list[i + 2], opacity: list[i + 3] } };
 	};
@@ -298,6 +349,19 @@ export function play(ctx: CanvasRenderingContext2D, list: Float32Array, strings:
 			lay(sides, got, "fill");
 			c.restore();
 			i += 5 + got.took;
+		} else if (op === BACKDROP) {
+			// a background blur: what is already drawn under the shape, blurred inside it
+			const r = list[i + 1];
+			c.save();
+			place();
+			c.clip(outline(shape));
+			c.setTransform(1, 0, 0, 1, 0, 0);
+			c.filter = `blur(${(r / 2) * scale}px)`;
+			try {
+				c.drawImage(c.canvas, 0, 0);
+			} catch {}
+			c.restore();
+			i += 2;
 		} else if (op === SHADOW || op === INNER) {
 			const [dx, dy, blur, spread] = [list[i + 1], list[i + 2], list[i + 3], list[i + 4]];
 			const colour = s(i + 5);

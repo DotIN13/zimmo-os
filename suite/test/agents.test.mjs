@@ -11,7 +11,7 @@ import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { desktop, until, contractsHeld } from "../lib/world.mjs";
+import { desktop, until, contractsHeld, signedIn } from "../lib/world.mjs";
 import { PROJECT, scratch } from "../lib/core.mjs";
 
 let core, person, stream, dir, script, log;
@@ -99,7 +99,9 @@ test("a message in the composer is a turn: the agent answers, the task is done, 
 	// Claude's default is asked for by naming no model: Claude Code chooses, as it would in a terminal
 	assert.equal(q.options.model, undefined);
 	assert.deepEqual(q.options.settingSources, []);
-	assert.ok(q.options.sandbox.enabled && q.options.sandbox.filesystem.allowWrite.includes(fs.realpathSync(host("~/Desktop"))));
+	// no sandbox by default: commands run as in a terminal (the person turns it on in Settings, Agents)
+	assert.equal(q.options.sandbox.enabled, false);
+	assert.ok(q.options.sandbox.filesystem.allowWrite.includes(fs.realpathSync(host("~/Desktop"))));
 	assert.ok(q.options.sandbox.filesystem.denyRead.includes(fs.realpathSync(path.join(core.root, ".zimmo"))), "a shell command cannot read the Core's keys");
 	assert.match(q.options.systemPrompt.append, /You are Zimmo, an agent on ZimmoOS, a desktop you share with Ana/);
 	// what the session lists is what the pickers offer
@@ -170,7 +172,7 @@ test("Stop ends the turn now, holds the queue, and release lets it go on", async
 	assert.equal((await chat("zimmo")).held, false);
 });
 
-test("the agent's own file tools reach only what its capabilities name, and what it writes is its change", async (t) => {
+test("the agent's own file tools reach in ZimmoOS only what its capabilities name, and the Mac's own files with no sandbox; what it writes is its change", async (t) => {
 	if (without(t)) return;
 	const fruit = path.join(fs.realpathSync(host("~/Desktop")), "Fruit.md");
 	const nope = path.join(fs.realpathSync(host("~/Documents")), "Nope.md");
@@ -193,14 +195,78 @@ test("the agent's own file tools reach only what its capabilities name, and what
 	assert.deepEqual([out.desktop.error, out.edit.error], [false, false]);
 	assert.match(out.documents.content, /does not hold fs\.write/);
 	assert.ok(!fs.existsSync(nope));
-	assert.match(out.outside.content, /outside ZimmoOS/);
-	assert.match(out.keys.content, /outside ZimmoOS|not a file of yours/);
+	assert.equal(out.outside.error, false, "with no sandbox a file of the Mac\u2019s own is open, as in a terminal");
+	assert.match(out.keys.content, /own record|not a file of yours/, "ZimmoOS\u2019s own records stay closed");
 	// the file is in the Core's log as Zimmo's, under the task, and the task can undo it
 	const history = (await person.call("file_history", { path: "~/Desktop/Fruit.md" })).history;
 	assert.deepEqual(history.map((h) => [h.actor, h.task]), [["zimmo", made.task], ["zimmo", made.task]]);
 	assert.deepEqual((await task(made.task)).changes.map((c) => [path.basename(c.file), c.created, c.changes]), [["Fruit.md", true, 2]]);
 	await person.call("task_undo", { id: made.task });
 	assert.ok(!fs.existsSync(fruit));
+});
+
+test("with the sandbox on (Settings, Agents) the Mac's own files are closed and commands are fenced; only the person switches it", async (t) => {
+	if (without(t)) return;
+	const shell = "~/Settings/Shell.shell";
+	const state = JSON.parse((await person.call("file_read", { path: shell })).content);
+	state.agents = { sandbox: true };
+	await person.call("file_write", { path: shell, content: JSON.stringify(state, null, 2) });
+	const opened = logged("open").length;
+	follow([{ on: "read the hosts", do: [{ tool: "Read", input: { file_path: "/etc/hosts" }, as: "fenced" }, { say: "Done" }] }]);
+	await person.call("task_create", { text: "read the hosts", to: "zimmo" });
+	assert.ok(await idle("zimmo"));
+	const q = logged("open").at(-1);
+	assert.ok(logged("open").length > opened, "the session started again with the sandbox");
+	assert.equal(q.options.sandbox.enabled, true);
+	assert.match(q.options.systemPrompt.append, /closed to you/);
+	const fenced = logged("tool").filter((e) => e.as === "fenced").at(-1);
+	assert.match(fenced.content, /outside ZimmoOS/);
+	// an agent cannot switch it, whatever it may customise
+	const echo = await signedIn(core, person, "Fencer", { made: ["shell.customize", "fs.read:~/Settings", "fs.write:~/Settings"], ask: ["shell.customize", "fs.read:~/Settings", "fs.write:~/Settings"] });
+	{
+		const refused = await echo.call("file_write", { path: shell, content: JSON.stringify({ ...state, agents: { sandbox: false } }) });
+		assert.match(refused.error?.message ?? "", /sandbox/);
+	}
+	state.agents = { sandbox: false };
+	await person.call("file_write", { path: shell, content: JSON.stringify(state, null, 2) });
+});
+
+test("folders of the computer agents may use: with the sandbox on they are the only ones open, read only unless allowed; with prefer they are asked for", async (t) => {
+	if (without(t)) return;
+	const shell = "~/Settings/Shell.shell";
+	const code = fs.realpathSync(fs.mkdtempSync(path.join(scratch("agents-mac"), "code-")));
+	fs.writeFileSync(path.join(code, "notes.txt"), "hello\n");
+	const state = JSON.parse((await person.call("file_read", { path: shell })).content);
+	state.agents = { sandbox: "on", folders: [{ path: code, write: false }] };
+	await person.call("file_write", { path: shell, content: JSON.stringify(state, null, 2) });
+	follow([{ on: "use the folder", do: [
+		{ tool: "Read", input: { file_path: path.join(code, "notes.txt") }, as: "inside" },
+		{ tool: "Write", input: { file_path: path.join(code, "new.txt"), content: "x" }, as: "write" },
+		{ tool: "Read", input: { file_path: "/etc/hosts" }, as: "elsewhere" },
+		{ say: "Done" },
+	] }]);
+	await person.call("task_create", { text: "use the folder", to: "zimmo" });
+	assert.ok(await idle("zimmo"));
+	const out = Object.fromEntries(logged("tool").filter((e) => ["inside", "write", "elsewhere"].includes(e.as)).map((e) => [e.as, e]));
+	assert.equal(out.inside.error, false, "a listed folder is open to read");
+	assert.match(out.write.content, /read only/);
+	assert.match(out.elsewhere.content, /outside ZimmoOS/);
+	let q = logged("open").at(-1);
+	assert.ok(q.options.additionalDirectories.includes(code), "it is one of the session\u2019s folders");
+	assert.ok(!q.options.sandbox.filesystem.denyRead.some((d) => code.startsWith(d)), "the sandbox does not hide it");
+	assert.ok(!q.options.sandbox.filesystem.allowWrite.includes(code), "nor lets commands write in it");
+	assert.ok(q.options.systemPrompt.append.includes(code), "the agent is told the folder");
+	// allowed to change it, then prefer: no fence, and the agent is asked to keep to the folder
+	state.agents = { sandbox: "prefer", folders: [{ path: code, write: true }] };
+	await person.call("file_write", { path: shell, content: JSON.stringify(state, null, 2) });
+	follow([{ on: "again", do: [{ say: "Done" }] }]);
+	await person.call("task_create", { text: "again", to: "zimmo" });
+	assert.ok(await idle("zimmo"));
+	q = logged("open").at(-1);
+	assert.equal(q.options.sandbox.enabled, false);
+	assert.match(q.options.systemPrompt.append, /Keep to them/);
+	state.agents = { sandbox: "off" };
+	await person.call("file_write", { path: shell, content: JSON.stringify(state, null, 2) });
 });
 
 test("ask first: each change of its own tools waits for the person; a no is told to the agent", async (t) => {

@@ -108,6 +108,9 @@ impl Item {
 #[derive(Clone, Debug, Default)]
 pub struct Root {
 	pub items: Vec<Item>,
+	/// Each connection's two ends on the stage (by its place in the tree), each with the way it
+	/// leaves its item.
+	pub ends: HashMap<u32, [((f64, f64), (f64, f64)); 2]>,
 	pub index: HashMap<String, u32>,
 	/// Whether an instance was expanded here: such a tree depends on items elsewhere.
 	pub has_refs: bool,
@@ -575,7 +578,8 @@ impl Ctx<'_> {
 		let [pt, pr, pb, pl] = self.vars.padding(props, t);
 		let gap = self.vars.num(props.get("gap"), t, 0.0);
 		let row = mode == "horizontal";
-		let absolute = |c: u32| self.props(c).get("layoutPosition").and_then(Value::as_str) == Some("absolute");
+		// a connection is drawn between its ends, never placed by the layout
+		let absolute = |c: u32| self.props(c).get("layoutPosition").and_then(Value::as_str) == Some("absolute") || self.props(c).get("type").and_then(Value::as_str) == Some("connection");
 		let flow: Vec<u32> = kids.iter().copied().filter(|&c| !absolute(c)).collect();
 		let inner_main = if row { w.map(|w| w - pl - pr) } else { h.map(|h| h - pt - pb) };
 		let inner_cross = if row { h.map(|h| h - pt - pb) } else { w.map(|w| w - pl - pr) };
@@ -757,7 +761,32 @@ pub fn build_root(doc: &Document, handle: NodeId, vars: &Vars, theme: &Rc<Theme>
 		}
 	}
 	let index = items.iter().enumerate().map(|(i, item)| (item.key.clone(), i as u32)).collect();
-	Root { items, index, has_refs, extent: extent.unwrap_or_default(), built: 0 }
+	Root { items, ends: HashMap::new(), index, has_refs, extent: extent.unwrap_or_default(), built: 0 }
+}
+
+/// Where a connection leaves a box: the middle of the side its anchor names, and the way out of
+/// it. `center` (or nothing) takes the side that faces `other`.
+fn anchor_point(r: &Rect, anchor: &str, other: &Rect) -> ((f64, f64), (f64, f64)) {
+	let (cx, cy) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
+	let side = match anchor {
+		"top" | "bottom" | "left" | "right" => anchor,
+		_ => {
+			let (dx, dy) = (other.x + other.w / 2.0 - cx, other.y + other.h / 2.0 - cy);
+			if dx.abs() * r.h >= dy.abs() * r.w {
+				if dx >= 0.0 { "right" } else { "left" }
+			} else if dy >= 0.0 {
+				"bottom"
+			} else {
+				"top"
+			}
+		}
+	};
+	match side {
+		"top" => ((cx, r.y), (0.0, -1.0)),
+		"bottom" => ((cx, r.y + r.h), (0.0, 1.0)),
+		"left" => ((r.x, cy), (-1.0, 0.0)),
+		_ => ((r.x + r.w, cy), (1.0, 0.0)),
+	}
 }
 
 // ── the whole scene ──────────────────────────────────────────────────────────
@@ -768,6 +797,8 @@ pub struct Scene {
 	pub vars: Vars,
 	pub theme: Rc<Theme>,
 	pub dark: bool,
+	/// Themes picked by hand to look at the canvas in, axis by axis: not kept in the file.
+	pub preview: Vec<(String, String)>,
 	/// Counts every build of any tree.
 	pub builds: u64,
 	/// Counts every update that changed anything.
@@ -784,7 +815,12 @@ impl Scene {
 		}
 		if dirty.all {
 			self.vars = Vars::from_meta(&doc.meta);
-			self.theme = Rc::new(self.vars.base_theme(self.dark));
+			let mut theme = self.vars.base_theme(self.dark);
+			for (axis, value) in &self.preview {
+				theme.0.retain(|(a, _)| a != axis);
+				theme.0.push((axis.clone(), value.clone()));
+			}
+			self.theme = Rc::new(theme);
 			self.roots.clear();
 		}
 		if dirty.top {
@@ -803,9 +839,50 @@ impl Scene {
 				self.roots.insert(handle, root);
 			}
 		}
+		self.connect(doc);
 		self.version += 1;
 		true
 	}
+
+	/// Ties every connection to what it connects: its ends follow the items they name, on the side
+	/// each anchor says (`center` takes the side facing the other end).
+	fn connect(&mut self, doc: &Document) {
+		// every connection, at any depth: a top-level one or one inside a frame
+		let mut found = Vec::new();
+		for (&handle, root) in &self.roots {
+			for (i, item) in root.items.iter().enumerate() {
+				let props = item.props(doc);
+				if props.get("type").and_then(Value::as_str) != Some("connection") || !item.visible {
+					continue;
+				}
+				let end = |key: &str| props.get(key).and_then(|e| Some((e.get("path")?.as_str()?.to_owned(), e.get("anchor").and_then(Value::as_str).unwrap_or("center").to_owned())));
+				let (Some(s), Some(t)) = (end("source"), end("target")) else { continue };
+				let (Some(a), Some(b)) = (self.item(doc, &s.0).map(|i| i.bounds), self.item(doc, &t.0).map(|i| i.bounds)) else { continue };
+				found.push((handle, i as u32, anchor_point(&a, &s.1, &b), anchor_point(&b, &t.1, &a)));
+			}
+		}
+		for (handle, i, a, b) in found {
+			let Some(root) = self.roots.get_mut(&handle) else { continue };
+			let ends = [a, b];
+			if root.ends.get(&i) == Some(&ends) {
+				continue;
+			}
+			root.ends.insert(i, ends);
+			let bx = Rect::around(&[a.0, b.0]);
+			let parent_world = root.items[i as usize].parent.map(|p| root.items[p as usize].world.clone()).unwrap_or(Mat::translate(0.0, 0.0));
+			let corner = parent_world.invert().apply(bx.x, bx.y);
+			let item = &mut root.items[i as usize];
+			item.pos = corner;
+			item.frame = Rect::new(0.0, 0.0, bx.w.max(1.0), bx.h.max(1.0));
+			item.world = Mat::translate(bx.x, bx.y);
+			item.bounds = Rect::around(&item.corners());
+			let bounds = item.bounds;
+			root.extent = if i == 0 { bounds } else { root.extent.union(&bounds) };
+			self.builds += 1;
+			root.built = self.builds;
+		}
+	}
+
 
 	/// Light or dark: every tree is built again in the other theme.
 	pub fn set_dark(&mut self, dark: bool, doc: &mut Document) {

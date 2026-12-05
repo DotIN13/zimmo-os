@@ -1,24 +1,70 @@
 {
   "type": "object",
-  "required": ["children"],
+  "required": [
+    "children"
+  ],
   "x-merge": "path",
   "properties": {
-    "version": { "type": "string", "x-merge": "last" },
-    "variables": { "type": "object" },
-    "themes": { "type": "object" },
+    "version": {
+      "type": "string",
+      "x-merge": "last"
+    },
+    "variables": {
+      "type": "object"
+    },
+    "themes": {
+      "type": "object"
+    },
     "children": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["type"],
+        "required": [
+          "type"
+        ],
         "properties": {
-          "type": { "enum": ["note", "text", "rectangle", "ellipse", "polygon", "path", "frame", "group", "ref", "icon", "browser"] },
-          "id": { "type": "string" },
-          "x": { "type": "number", "x-merge": "last" },
-          "y": { "type": "number", "x-merge": "last" },
-          "content": { "type": "string", "x-merge": "text" },
-          "fill": { "x-merge": "last" },
-          "children": { "type": "array" }
+          "type": {
+            "enum": [
+              "frame",
+              "group",
+              "rectangle",
+              "ellipse",
+              "line",
+              "polygon",
+              "path",
+              "text",
+              "connection",
+              "note",
+              "context",
+              "prompt",
+              "icon",
+              "icon_font",
+              "script",
+              "browser",
+              "ref"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number",
+            "x-merge": "last"
+          },
+          "y": {
+            "type": "number",
+            "x-merge": "last"
+          },
+          "content": {
+            "type": "string",
+            "x-merge": "text"
+          },
+          "fill": {
+            "x-merge": "last"
+          },
+          "children": {
+            "type": "array"
+          }
         }
       }
     }

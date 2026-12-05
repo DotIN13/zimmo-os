@@ -40,7 +40,7 @@ const derive = (password, email) => crypto.pbkdf2Sync(password, `zimmo-cloud:${e
 const mails = (to) => (fs.existsSync(path.join(root, ".zimmo/mail.jsonl")) ? fs.readFileSync(path.join(root, ".zimmo/mail.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((m) => m.to === to) : []);
 const linkFor = (to, page) => new RegExp(`(/cloud/${page}\\?token=\\S+)`).exec(mails(to).findLast((m) => m.text.includes(`/cloud/${page}?token=`))?.text ?? "")?.[1];
 
-const child = spawn(process.env.ZIMMO_CORE_CMD ?? path.join(PROJECT, "target/debug/zimmod"), [], { env: { ...process.env, ZIMMO_INSTALL: process.env.ZIMMO_INSTALL ?? PROJECT, ZIMMO_ROOT: root, ZIMMO_PORT: String(PORT), ZIMMO_RELAY: "1", ZIMMO_NO_WORKERS: "1" }, stdio: ["ignore", "pipe", "pipe"] });
+const child = spawn(process.env.ZIMMO_CLOUD_CMD ?? path.join(PROJECT, "target/debug/zimmo-cloud"), [], { env: { ...process.env, ZIMMO_INSTALL: process.env.ZIMMO_INSTALL ?? PROJECT, ZIMMO_ROOT: root, ZIMMO_PORT: String(PORT), ZIMMO_RELAY: "1", ZIMMO_NO_WORKERS: "1" }, stdio: ["ignore", "pipe", "pipe"] });
 let log = "";
 child.stdout.on("data", (d) => (log += d));
 child.stderr.on("data", (d) => (log += d));

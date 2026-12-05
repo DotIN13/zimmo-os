@@ -2,6 +2,7 @@
 //! the JSON records the Core keeps (a task, a notification, an agent are JSON objects, in the shape
 //! the doors return them).
 
+use crate::error::{ZError, ZResult};
 use rand::RngCore;
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
@@ -167,4 +168,34 @@ mod tests {
 		assert_eq!(day_of(1_800_000_000_000), "2027-01-15");
 		assert_eq!(day_of(951_782_400_000), "2000-02-29");
 	}
+}
+
+/// Writes a file only its owner may read (0600), whole: to a .part beside it, then into place.
+pub fn write_private(file: &std::path::PathBuf, bytes: &[u8]) -> std::io::Result<()> {
+	let part = file.with_extension("part");
+	{
+		let mut options = std::fs::OpenOptions::new();
+		options.create(true).write(true).truncate(true);
+		#[cfg(unix)]
+		{
+			use std::os::unix::fs::OpenOptionsExt;
+			options.mode(0o600);
+		}
+		use std::io::Write;
+		let mut out = options.open(&part)?;
+		out.write_all(bytes)?;
+		out.sync_all()?;
+	}
+	std::fs::rename(&part, file)
+}
+
+/// Bytes as standard base64, as documents' updates travel in JSON.
+pub fn b64(bytes: &[u8]) -> String {
+	use base64::Engine;
+	base64::engine::general_purpose::STANDARD.encode(bytes)
+}
+
+pub fn unb64(text: &str) -> ZResult<Vec<u8>> {
+	use base64::Engine;
+	base64::engine::general_purpose::STANDARD.decode(text.trim()).map_err(|_| ZError::invalid("That is not base64"))
 }

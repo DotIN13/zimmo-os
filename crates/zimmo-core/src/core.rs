@@ -78,16 +78,24 @@ pub struct Inner {
 	pub tasks: Table,
 	pub notices: crate::notices::Notices,
 	pub desk: crate::desk::Desk,
+	#[cfg(feature = "desktop")]
 	pub agents: crate::agents::Agents,
 	pub packages: crate::packages::Packages,
+	#[cfg(feature = "desktop")]
 	pub backends: crate::backends::Backends,
+	#[cfg(feature = "desktop")]
 	pub net: crate::net::Net,
+	#[cfg(feature = "desktop")]
 	pub vault: crate::vault::Vault,
+	#[cfg(feature = "cloud")]
 	pub cloud: crate::cloud::Cloud,
 	/// This ZimmoOS's own registration with a cloud, while it waits (cloud/link.rs).
+	#[cfg(feature = "desktop")]
 	pub cloud_link: crate::cloud::link::Link,
 	/// This ZimmoOS's folders kept in step with its account's home on the cloud (cloud/sync.rs).
+	#[cfg(feature = "desktop")]
 	pub cloud_sync: crate::cloud::sync::Sync,
+	#[cfg(feature = "desktop")]
 	pub shares: crate::shares::Shares,
 	pub relay: crate::relay::Relay,
 	pub call_seq: u64,
@@ -117,14 +125,22 @@ impl Core {
 			tasks: Table::load(&db, "task")?,
 			notices: crate::notices::Notices::load(&db)?,
 			desk: crate::desk::Desk::load(&db)?,
+			#[cfg(feature = "desktop")]
 			agents: crate::agents::Agents::load(&db)?,
 			packages: crate::packages::Packages::load(&db)?,
+			#[cfg(feature = "desktop")]
 			backends: crate::backends::Backends::load(&db)?,
+			#[cfg(feature = "desktop")]
 			net: crate::net::Net::load(&db)?,
+			#[cfg(feature = "desktop")]
 			vault: crate::vault::Vault::load(&root.join(".zimmo")),
+			#[cfg(feature = "cloud")]
 			cloud: crate::cloud::Cloud::load(&db, &root.join(".zimmo"))?,
+			#[cfg(feature = "desktop")]
 			cloud_link: Default::default(),
+			#[cfg(feature = "desktop")]
 			cloud_sync: crate::cloud::sync::Sync::load(&db),
+			#[cfg(feature = "desktop")]
 			shares: crate::shares::Shares::load(&db)?,
 			relay: crate::relay::Relay::load(&db)?,
 			sessions,
@@ -575,6 +591,8 @@ impl Inner {
 			"providers": self.agents_providers(),
 			"accounts": self.agents_accounts(),
 			"monitor": { "model": self.agents_monitor_model() },
+			// the system it runs on, and whether its agents' commands can be fenced (Settings, Agents)
+			"machine": self.agents_machine(),
 		})
 	}
 }

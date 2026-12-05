@@ -69,6 +69,9 @@ pub struct Session {
 	rest: u64,
 	/// Where Claude keeps this account's own notes.
 	config_dir: PathBuf,
+	/// The sandbox it was started with (its mode and Mac folders, Settings): when that changes, it
+	/// starts again.
+	pub fence: String,
 }
 
 struct ToolRun {
@@ -101,6 +104,56 @@ enum AskKind {
 
 fn real(dir: &Path) -> PathBuf {
 	dir.canonicalize().unwrap_or(dir.to_path_buf())
+}
+
+/// What of `base` to close so that only `keep` (and what leads to them) stays open: `base` itself
+/// when nothing kept is in it; else each entry that neither is kept nor leads to something kept,
+/// and the same again inside each entry that leads to one.
+fn hide_except(base: &Path, keep: &[PathBuf]) -> Vec<PathBuf> {
+	let inside: Vec<&PathBuf> = keep.iter().filter(|k| k.starts_with(base)).collect();
+	if inside.is_empty() {
+		return vec![base.to_path_buf()];
+	}
+	if inside.iter().any(|k| k.as_path() == base) {
+		return vec![];
+	}
+	let mut out = Vec::new();
+	for name in safe_list(base) {
+		let entry = base.join(&name);
+		if inside.iter().any(|k| **k == entry) {
+			continue;
+		}
+		if inside.iter().any(|k| k.starts_with(&entry)) {
+			out.extend(hide_except(&entry, keep));
+		} else {
+			out.push(entry);
+		}
+	}
+	out
+}
+
+/// The machine's own home folder, by the name each system gives it (HOME on macOS and Linux,
+/// USERPROFILE on Windows).
+fn machine_home_var() -> Result<String, std::env::VarError> {
+	std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE"))
+}
+
+/// Whether this machine can fence an agent's commands, and if not, why. Claude Code's sandbox is
+/// Seatbelt on macOS and bubblewrap (with socat) on Linux; Windows has none.
+pub fn command_fence() -> (bool, &'static str) {
+	let on_path = |name: &str| std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(name).is_file()));
+	match std::env::consts::OS {
+		"macos" => (Path::new("/usr/bin/sandbox-exec").is_file(), "macOS has no sandbox-exec here"),
+		"linux" => {
+			if on_path("bwrap") && on_path("socat") {
+				(true, "")
+			} else {
+				(false, "this Linux lacks bubblewrap or socat: install both to fence commands")
+			}
+		}
+		"windows" => (false, "Windows has no sandbox for commands"),
+		_ => (false, "this system has no sandbox for commands"),
+	}
 }
 
 fn safe_list(dir: &Path) -> Vec<String> {
@@ -142,16 +195,35 @@ impl Inner {
 		let own = self.store.host(&format!("{home}/Agents/{agent_id}"))?;
 		std::fs::create_dir_all(&own)?;
 		let (reads, writes) = self.session_folders(&actor);
+		let fenced = self.agents_fenced();
+		let mac = self.agents_mac_folders();
 		// the model under the name this account's login lists it with (models.rs)
 		let model = self.claude_listed(&account, agent.opt_s("model"));
 		let env: Map<String, Value> = self.claude_env(Some(&account)).into_iter().map(|(k, v)| (k, json!(v))).collect();
-		let config_dir = env.get("CLAUDE_CONFIG_DIR").and_then(Value::as_str).map(PathBuf::from).unwrap_or_else(|| PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(".claude"));
+		let config_dir = env.get("CLAUDE_CONFIG_DIR").and_then(Value::as_str).map(PathBuf::from).unwrap_or_else(|| PathBuf::from(machine_home_var().unwrap_or_default()).join(".claude"));
 		let mut dirs: Vec<PathBuf> = vec![];
 		for dir in reads.iter().chain(&writes) {
 			if *dir != own && !dirs.contains(dir) {
 				dirs.push(dir.clone());
 			}
 		}
+		// the Mac's own folders it may use: the ones the person listed (Settings, Agents), and with no
+		// sandbox the whole Mac home too, as in a terminal
+		for (dir, _) in &mac {
+			if !dirs.contains(dir) {
+				dirs.push(dir.clone());
+			}
+		}
+		if !fenced {
+			if let Some(home) = machine_home_var().ok().map(PathBuf::from).filter(|h| h.is_dir()) {
+				if !dirs.contains(&home) {
+					dirs.push(home);
+				}
+			}
+		}
+		let mut sandbox_writes = writes.clone();
+		sandbox_writes.extend(mac.iter().filter(|(_, w)| *w).map(|(d, _)| d.clone()));
+		let mac_reads: Vec<PathBuf> = mac.iter().map(|(d, _)| d.clone()).collect();
 		self.agents.sidecar.opened += 1;
 		let handle = format!("{agent_id}#{}", self.agents.sidecar.opened);
 		let (relay, key, key_file) = self.session_door(&agent)?;
@@ -161,10 +233,11 @@ impl Inner {
 			"dirs": path_strings(&dirs),
 			"env": env,
 			"mode": mode,
-			"append": self.session_briefing(&agent, &reads, &writes),
+			"append": self.session_briefing(&agent, &reads, &writes, fenced, &mac),
 			"relay": relay,
 			// a shell command can write only in the agent's folders, so outside ask first it runs without a question
-			"sandbox": { "autoAllowBash": mode != "ask", "allowWrite": path_strings(&writes), "denyRead": path_strings(&self.session_hidden(&reads)) },
+			// with the sandbox on (Settings, Agents), a command reaches only its folders; off, it runs as in a terminal
+			"sandbox": { "enabled": fenced && command_fence().0, "autoAllowBash": mode != "ask", "allowWrite": path_strings(&sandbox_writes), "denyRead": path_strings(&self.session_hidden(&reads, &mac_reads)) },
 		});
 		// its skills (tools/skills.rs): the system's plugin, and the names of what is in it
 		let skills: Vec<String> = crate::tools::skills::all(&self.install).iter().map(|s| format!("zimmo:{}", s.name)).collect();
@@ -187,7 +260,7 @@ impl Inner {
 			options["resume"] = json!(resume);
 		}
 		let opened = self.sidecar_request(json!({ "do": "open", "session": handle, "options": options }));
-		let session = Session { handle: handle.clone(), open: None, tools: HashMap::new(), asks: vec![], errors: String::new(), account, key: Some(key), key_file: Some(key_file), started_on: model, settled: false, rest: 0, config_dir };
+		let session = Session { handle: handle.clone(), open: None, tools: HashMap::new(), asks: vec![], errors: String::new(), account, key: Some(key), key_file: Some(key_file), started_on: model, settled: false, rest: 0, config_dir, fence: self.agents_fence_mark() };
 		self.agents.chats.open.get_mut(agent_id).ok_or_else(|| ZError::not_found(format!("No agent \"{agent_id}\"")))?.session = Some(session);
 		let agent_id = agent_id.to_string();
 		self.defer(move |core| {
@@ -232,14 +305,19 @@ impl Inner {
 
 	/// What a shell command must not read: the Core's own folder (keys, logs), and the rest of the
 	/// person's real home.
-	fn session_hidden(&self, reads: &[PathBuf]) -> Vec<PathBuf> {
+	fn session_hidden(&self, reads: &[PathBuf], mac: &[PathBuf]) -> Vec<PathBuf> {
 		let root = real(&self.root);
-		let home = real(Path::new(&std::env::var("HOME").unwrap_or_default()));
+		let home = real(Path::new(&machine_home_var().unwrap_or_default()));
 		let core_own = real(&self.root.join(".zimmo"));
 		let mut hidden = vec![core_own.clone()];
-		// when ZimmoOS lives outside the real home (a server, a scratch folder) the real home is simply closed
-		if !(root.starts_with(&home) && root != home) {
-			hidden.push(home);
+		// the Mac home is closed but for ZimmoOS itself (when it lives there) and the folders the person
+		// listed for agents (Settings, Agents)
+		let mut keep: Vec<PathBuf> = mac.to_vec();
+		if root.starts_with(&home) && root != home {
+			keep.push(root.clone());
+		}
+		if root != home {
+			hidden.extend(hide_except(&home, &keep));
 		}
 		// every other person's folder under the root, and the parts of this person's home the agent may not read
 		for name in safe_list(&root) {
@@ -297,7 +375,7 @@ impl Inner {
 		Ok((json!({ "command": words[0], "args": words[1..], "env": { "ZIMMO_KEY_FILE": key_file } }), key, key_file))
 	}
 
-	fn session_briefing(&self, agent: &Value, reads: &[PathBuf], writes: &[PathBuf]) -> String {
+	fn session_briefing(&self, agent: &Value, reads: &[PathBuf], writes: &[PathBuf], fenced: bool, mac: &[(PathBuf, bool)]) -> String {
 		let person = self.person_name();
 		let core_home = self.home();
 		let home = self.store.host(&core_home).unwrap_or_default();
@@ -311,16 +389,105 @@ impl Inner {
 
 ZimmoOS is {person}'s desktop. Its files are real files under {home} (Desktop, Documents, Pictures); your own folder, where you start, is {own}. The zimmo tools name the same files by ZimmoOS paths that start with {core_home}.
 What {person} sees are windows on files. To show something, make a file and open a window on it with the zimmo tools (window_create): a .sticker for a short note on the desktop, a .md for writing, a .jui stateful page for lists and forms, a .html page, a .pen drawing. When none of these fits and an app of its own is wanted, read the skill zimmo:app-creation first; app_guide has a starter app to copy, built from the same pieces as the system's own apps. Read app_actions before changing an app's state, and change open windows with window_change or window_act so the person sees it happen. Files you write with your own file tools are picked up as well, and credited to you.
-You may read: {reads}. You may write: {writes}. Anything else is refused. When something is refused, say so plainly instead of working around it; {person} can widen your reach or change your mode.
+In ZimmoOS you may read: {reads}. You may write: {writes}. Anything else in ZimmoOS is refused. {mac} When something is refused, say so plainly instead of working around it; {person} can widen your reach or change your mode.
 {person} reads your replies in a small panel above the composer: keep them short and plain, a sentence or two unless asked for more, and write file names, not long paths. When they must choose, ask with the AskUserQuestion tool. A monitor already tells them what you are doing as you work, so do not narrate your steps.
 Your skills say how each kind of work is done well on this desktop. Read zimmo:desktop with the Skill tool before your first piece of work here: it says which form to give an answer and which skill to read for what (stateful pages, making an app, the kit of styles, the page bridge, the workers, the network and keys).{brief}",
 			home = home.display(),
 			own = home.join("Agents").join(id).display(),
 			reads = list(reads),
 			writes = list(writes),
+			mac = self.session_mac_words(&person, fenced, mac),
 			// who it is, in its maker's own words: last, so that it is what stands where the two differ
 			brief = agent.opt_s("brief").filter(|b| !b.trim().is_empty()).map(|b| format!("\n\n{b}")).unwrap_or_default(),
 		)
+	}
+
+	/// Whether the person keeps agents in a sandbox (Settings, Agents: `agents.sandbox` in
+	/// Shell.shell). Off by default: agents reach the Mac's own files as in a terminal, and ZimmoOS's
+	/// rules still hold for what is in ZimmoOS.
+	pub fn agents_fenced(&self) -> bool {
+		self.agents_sandbox() == "on"
+	}
+
+	/// The sandbox as the person set it: "on" (fenced to ZimmoOS and the listed Mac folders),
+	/// "prefer" (no fence; agents are asked to keep to the listed folders) or "off". An older
+	/// true or false reads as on or off.
+	pub fn agents_sandbox(&self) -> &'static str {
+		match self.desk_shell().map(|s| s["agents"]["sandbox"].clone()) {
+			Some(Value::Bool(true)) => "on",
+			Some(Value::String(m)) if m == "on" => "on",
+			Some(Value::String(m)) if m == "prefer" => "prefer",
+			_ => "off",
+		}
+	}
+
+	/// The Mac folders the person listed for agents, each real and existing, with whether agents
+	/// may change what is in them. ~ is the Mac’s own home.
+	pub fn agents_mac_folders(&self) -> Vec<(PathBuf, bool)> {
+		let home = machine_home_var().unwrap_or_default();
+		let core_own = real(&self.root.join(".zimmo"));
+		let listed = self.desk_shell().map(|s| s["agents"]["folders"].as_array().cloned().unwrap_or_default()).unwrap_or_default();
+		let mut out: Vec<(PathBuf, bool)> = Vec::new();
+		for entry in listed.iter().take(40) {
+			let (path, write) = match entry {
+				Value::String(p) => (p.as_str(), false),
+				other => (other.get("path").and_then(Value::as_str).unwrap_or(""), other.get("write").and_then(Value::as_bool).unwrap_or(false)),
+			};
+			let path = path.trim();
+			let path = if let Some(rest) = path.strip_prefix("~/") { format!("{home}/{rest}") } else if path == "~" { home.clone() } else { path.to_string() };
+			let p = PathBuf::from(&path);
+			if !p.is_absolute() || !p.is_dir() {
+				continue;
+			}
+			// never a whole drive or the machine's root, on any system
+			if p.parent().is_none() {
+				continue;
+			}
+			let p = real(&p);
+			// ZimmoOS’s own records never, whatever is listed
+			if core_own.starts_with(&p) || p.starts_with(&core_own) || p.parent().is_none() {
+				continue;
+			}
+			if !out.iter().any(|(d, _)| *d == p) {
+				out.push((p, write));
+			}
+		}
+		out
+	}
+
+	/// What the sandbox is now, to tell whether a running session was started another way.
+	pub fn agents_fence_mark(&self) -> String {
+		format!("{}|{:?}", self.agents_sandbox(), self.agents_mac_folders())
+	}
+
+	/// What an agent is told about the computer’s own files, by the sandbox the person chose.
+	fn session_mac_words(&self, person: &str, _fenced: bool, mac: &[(PathBuf, bool)]) -> String {
+		let listed = mac.iter().map(|(d, w)| format!("{}{}", d.display(), if *w { "" } else { " (read only)" })).collect::<Vec<_>>().join(", ");
+		let words = match (self.agents_sandbox(), mac.is_empty()) {
+			("on", true) => format!("The computer’s own files outside ZimmoOS are closed to you: {person} keeps agents in a sandbox."),
+			("on", false) => format!("Outside ZimmoOS you may use only these folders of the computer\u{2019}s own: {listed}. Everything else outside ZimmoOS is closed: {person} keeps agents in a sandbox."),
+			("prefer", false) => format!("Outside ZimmoOS your file tools and commands can reach the computer’s own files, but {person} wants you to work in these folders: {listed}. Keep to them unless {person} asks for something elsewhere, and say so before you touch anything outside them. Nothing changed outside ZimmoOS can be undone through it."),
+			_ => format!("Outside ZimmoOS your file tools and commands reach the computer’s own files, as in a terminal. Nothing changed there can be undone through ZimmoOS: change files outside it only when {person} asked you to."),
+		};
+		words + &if self.agents_sandbox() == "on" && !command_fence().0 { format!(" This machine cannot fence your commands, so each one asks {person} first.") } else { String::new() }
+	}
+
+	/// For Settings: the system, and whether its agents' commands can be fenced.
+	pub fn agents_machine(&self) -> Value {
+		let (commands, why) = command_fence();
+		json!({ "os": std::env::consts::OS, "fence": { "commands": commands, "why": why }, "home": machine_home_var().unwrap_or_default() })
+	}
+
+	/// The sandbox was switched: each running session started the other way starts again once its turn
+	/// is over.
+	pub fn agents_fence_changed(&mut self) {
+		let now = self.agents_fence_mark();
+		let ids: Vec<String> = self.sessions.agents.values().map(|a| a.s("id").to_string()).collect();
+		for id in ids {
+			if self.session(&id).is_some_and(|s| s.fence != now) {
+				self.chats_restart_when_idle(&id);
+			}
+		}
 	}
 
 	// ── speaking to it ───────────────────────────────────────────────────────
@@ -658,8 +825,23 @@ Your skills say how each kind of work is done well on this desktop. Read zimmo:d
 		let home = self.home();
 		let own = self.store.host(&format!("{home}/Agents/{agent}")).ok()?;
 		let absolute = if Path::new(file).is_absolute() { PathBuf::from(file) } else { own.join(file) };
+		// ZimmoOS's own records (keys, tokens, the log) are never an agent's, sandbox or not
+		let records = real(&self.root.join(".zimmo"));
+		if real(&absolute).starts_with(&records) || absolute.starts_with(self.root.join(".zimmo")) {
+			return Some("That is ZimmoOS\u{2019}s own record, not a file of yours".into());
+		}
 		let Some(z) = self.store.zpath(&absolute) else {
-			if self.session_own_store(agent, file) {
+			// with no sandbox the Mac's own files are open, as in a terminal; with it, the folders the
+			// person listed (Settings, Agents), to write in only those marked so
+			if self.session_own_store(agent, file) || !self.agents_fenced() {
+				return None;
+			}
+			let wants_write = writes_field(name).is_some();
+			let seen = real(&absolute);
+			if let Some((dir, write)) = self.agents_mac_folders().into_iter().find(|(d, _)| seen.starts_with(d) || absolute.starts_with(d)) {
+				if wants_write && !write {
+					return Some(format!("{} is open to read only. {} can let agents change it in Settings, Agents.", dir.display(), self.person_name()));
+				}
 				return None;
 			}
 			return Some(format!("{file} is outside ZimmoOS. You work in the folders under {}.", self.store.host(&home).unwrap_or_default().display()));
@@ -921,4 +1103,37 @@ fn changed_since(folders: &[PathBuf], since: i64) -> Vec<PathBuf> {
 		walk(dir, 0, since, &mut found);
 	}
 	found
+}
+
+#[cfg(test)]
+mod fence_tests {
+	use super::*;
+
+	#[test]
+	fn the_home_is_closed_but_for_what_is_kept_and_what_leads_to_it() {
+		let base = std::env::temp_dir().join(format!("zimmo-fence-{}", std::process::id()));
+		for dir in ["Code/app", "Code/other", "Documents", "Music"] {
+			std::fs::create_dir_all(base.join(dir)).unwrap();
+		}
+		let base = real(&base);
+		let hidden = hide_except(&base, &[base.join("Code").join("app")]);
+		assert!(hidden.contains(&base.join("Documents")) && hidden.contains(&base.join("Music")), "{hidden:?}");
+		assert!(hidden.contains(&base.join("Code").join("other")), "a sibling of what is kept is closed");
+		assert!(!hidden.iter().any(|h| base.join("Code").join("app").starts_with(h)), "nothing above or at what is kept is closed");
+		assert_eq!(hide_except(&base, &[]), vec![base.clone()], "with nothing kept the whole folder is closed");
+		assert!(hide_except(&base, &[base.clone()]).is_empty(), "kept whole, nothing is closed");
+		let _ = std::fs::remove_dir_all(&base);
+	}
+
+	#[test]
+	fn the_machine_says_whether_it_can_fence_commands() {
+		let (can, why) = command_fence();
+		if cfg!(target_os = "windows") {
+			assert!(!can && !why.is_empty());
+		}
+		if !can {
+			assert!(!why.is_empty(), "a reason is given when it cannot");
+		}
+		assert!(machine_home_var().is_ok(), "the machine's home is found");
+	}
 }

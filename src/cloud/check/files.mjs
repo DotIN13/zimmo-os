@@ -19,6 +19,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SHOTS = process.env.ZCLOUD_OUT ?? "/tmp/zcloud/shots";
 fs.mkdirSync(SHOTS, { recursive: true });
 const command = process.env.ZIMMO_CORE_CMD ?? path.join(PROJECT, "target/debug/zimmod");
+// a Core with ZIMMO_RELAY is Zimmo Cloud, its own program (spec §11.7)
+const cloudCommand = process.env.ZIMMO_CLOUD_CMD ?? path.join(PROJECT, "target/debug/zimmo-cloud");
 
 let failed = 0;
 let held = 0;
@@ -38,7 +40,7 @@ async function core(port, env) {
 	const root = `/tmp/zcloud/files-${port}`;
 	fs.rmSync(root, { recursive: true, force: true });
 	fs.mkdirSync(root, { recursive: true });
-	const child = spawn(command, [], { env: { ...process.env, ZIMMO_INSTALL: process.env.ZIMMO_INSTALL ?? PROJECT, ZIMMO_ROOT: root, ZIMMO_PORT: String(port), ZIMMO_NO_WORKERS: "1", ...env }, stdio: "ignore" });
+	const child = spawn(env?.ZIMMO_RELAY === "1" ? cloudCommand : command, [], { env: { ...process.env, ZIMMO_INSTALL: process.env.ZIMMO_INSTALL ?? PROJECT, ZIMMO_ROOT: root, ZIMMO_PORT: String(port), ZIMMO_NO_WORKERS: "1", ...env }, stdio: "ignore" });
 	running.push(child);
 	const url = `http://127.0.0.1:${port}`;
 	for (const end = Date.now() + 20_000; Date.now() < end; await sleep(100)) if (await fetch(`${url}/api/boot`).then((r) => r.ok, () => false)) return { url, root };

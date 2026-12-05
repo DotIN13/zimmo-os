@@ -3,7 +3,8 @@
 Spec §8.5 says what Zimmo Cloud is. This says how the rewrite does it, where each part lives, how
 to run one, and what is left.
 
-A Zimmo Cloud is the same Core program, run as the web Core (`zimmod --relay`, or `ZIMMO_RELAY=1`),
+A Zimmo Cloud is its own program, `zimmo-cloud` (spec §11.7): `zimmo-core` built with the feature
+`cloud` and without `desktop`, so it has no agents, backends, proxy or key store. It is a web Core
 with accounts. Nobody logs in to its own desktop: its front door (`/`) leads to its accounts' pages.
 
 ## The parts
@@ -22,9 +23,10 @@ with accounts. Nobody logs in to its own desktop: its front door (`/`) leads to 
 ## Running one
 
 ```sh
-ZIMMO_RELAY=1 ZIMMO_ROOT=/var/zimmo-cloud ZIMMO_PORT=4630 \
+cargo build -p zimmo-cloud
+ZIMMO_ROOT=/var/zimmo-cloud ZIMMO_PORT=4630 \
 ZIMMO_CLOUD_URL=https://cloud.example.com \
-target/debug/zimmod
+target/debug/zimmo-cloud
 ```
 
 | Setting | What | When left out |

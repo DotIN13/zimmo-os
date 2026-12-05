@@ -6,21 +6,22 @@
 		<link rel="stylesheet" href="@lib/frame.css" />
 		<script src="@lib/zimmo.js"></script>
 		<script src="@lib/regions.js"></script>
-		<script type="module" crossorigin src="./assets/index-BI9cOxW7.js"></script>
-		<link rel="stylesheet" crossorigin href="./assets/index-D8Tg8UJ2.css">
+		<script src="@lib/panels.js"></script>
+		<script type="module" crossorigin src="./assets/index-BlxewPIW.js"></script>
+		<link rel="stylesheet" crossorigin href="./assets/index-okztI1rv.css">
 	</head>
 	<body>
 		<!-- The tools are the window's top row, beside its buttons: the window is dragged by this bar (frame.css, z-bar). -->
 		<div id="bar" class="z-bar z-lead" data-z-drag role="toolbar" aria-label="Tools" aria-orientation="horizontal"></div>
 		<div id="main">
-			<aside id="layers" aria-label="Layers" hidden></aside>
+			<aside id="layers" aria-label="Layers" data-z-resize="right" data-z-min="180" data-z-max="420" hidden></aside>
 			<div id="wrap">
 				<canvas id="stage" tabindex="0" aria-label="Canvas"></canvas>
 				<canvas id="marks" aria-hidden="true"></canvas>
 				<textarea id="field" aria-label="Text" spellcheck="false" hidden></textarea>
 				<div id="zoom"></div>
 			</div>
-			<aside id="props" aria-label="Properties" hidden></aside>
+			<aside id="props" aria-label="Properties" data-z-resize="left" data-z-min="220" data-z-max="480" hidden></aside>
 		</div>
 		<div id="say" class="z-toast" role="status" aria-live="polite"></div>
 		<div id="pops"></div>

@@ -1,25 +1,241 @@
 {
   "insert": {
     "description": "Add an item: a pen node with a type and an id, such as { type: \"note\", id: \"todo\", content: \"Book the tram\", x: 40, y: 40 }. Types: note, text, rectangle, ellipse, path, frame, icon. Give `parent` (a frame's id) to put it inside that frame.",
-    "input": { "type": "object", "properties": { "node": { "type": "object", "required": ["type", "id"] }, "parent": { "type": "string" } }, "required": ["node"] },
-    "ops": [{ "op": "add", "path": "{$find:parent}/children/-", "value": { "$input": "node" } }]
+    "input": {
+      "type": "object",
+      "properties": {
+        "node": {
+          "type": "object",
+          "required": [
+            "type",
+            "id"
+          ]
+        },
+        "parent": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "node"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "{$find:parent}/children/-",
+        "value": {
+          "$input": "node"
+        }
+      }
+    ]
   },
   "update": {
     "description": "Change fields of the item with this id: `set` is { field: value }, for example { content: \"Done\", fill: \"#d7f5dd\" }.",
-    "input": { "type": "object", "properties": { "id": { "type": "string" }, "set": { "type": "object" } }, "required": ["id", "set"] },
-    "ops": [{ "each": "set", "op": "add", "path": "{$find:id}/{$key}", "value": { "$value": true } }]
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "set": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "set"
+      ]
+    },
+    "ops": [
+      {
+        "each": "set",
+        "op": "add",
+        "path": "{$find:id}/{$key}",
+        "value": {
+          "$value": true
+        }
+      }
+    ]
   },
   "move": {
     "description": "Put the item with this id at x, y.",
-    "input": { "type": "object", "properties": { "id": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" } }, "required": ["id", "x", "y"] },
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y"
+      ]
+    },
     "ops": [
-      { "op": "add", "path": "{$find:id}/x", "value": { "$input": "x" } },
-      { "op": "add", "path": "{$find:id}/y", "value": { "$input": "y" } }
+      {
+        "op": "add",
+        "path": "{$find:id}/x",
+        "value": {
+          "$input": "x"
+        }
+      },
+      {
+        "op": "add",
+        "path": "{$find:id}/y",
+        "value": {
+          "$input": "y"
+        }
+      }
     ]
   },
   "delete": {
     "description": "Remove the item with this id.",
-    "input": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] },
-    "ops": [{ "op": "remove", "path": "{$find:id}" }]
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "ops": [
+      {
+        "op": "remove",
+        "path": "{$find:id}"
+      }
+    ]
+  },
+  "look": {
+    "description": "A picture of what is drawn, so you can check your work by looking: one item (`id`), several (`ids`), or the whole canvas, at a `scale` (0.25 to 2, 1 by default). Answers the picture as an image beside its size. Needs the window open. Changes nothing.",
+    "page": true,
+    "reads": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scale": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "boxes": {
+    "description": "Every item's box after auto layout, on the canvas (x, y, width, height), with its parent and what goes wrong: `cut` (hidden by a frame that cuts off what sticks out), `outside` (reaches past its frame), `squeezed` (layout left it no room), `overflows` (a frame whose children need more room). With `id`, only what is under that item. Needs the window open. Changes nothing.",
+    "page": true,
+    "reads": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "room": {
+    "description": "Where a new frame of `width` by `height` fits without touching anything, 100 px clear: to the right of `near` (an id) or of everything, else below. Needs the window open. Changes nothing.",
+    "page": true,
+    "reads": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "near": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "batch": {
+    "description": "Several changes as one step of undo. `steps` is a list of { op, ... }: insert { node, parent? }, update { id, set }, move { id, x, y }, delete { id }, copy { id, as?, parent?, x?, y?, set?, descendants? }, variable { name, value } (null removes it), themes { themes }, boolean { ids, how } (how: union, subtract, intersect, exclude or flatten; makes one path in place of the bottom one). A step may use an id an earlier step made. Answers what each insert and copy made. Needs the window open.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "op"
+            ]
+          }
+        }
+      },
+      "required": [
+        "steps"
+      ]
+    }
+  },
+  "copy": {
+    "description": "A copy of an item (a frame, a component's copy, anything) with changes: `as` its id, `parent` a frame to put it in (its own parent if left out), `x`, `y`, `set` fields to change, and for a component's copy `descendants` (changes inside it, by id). Needs the window open.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "as": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "set": {
+          "type": "object"
+        },
+        "descendants": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  "variables": {
+    "description": "The file's variables and themes. With nothing given, reads them. `set` is { name: value } (a value is { type, value }, or null to remove), `themes` is { axis: [values] }, for example { mode: [\"light\", \"dark\"] }. Needs the window open.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "set": {
+          "type": "object"
+        },
+        "themes": {
+          "type": "object"
+        }
+      }
+    }
   }
 }

@@ -53,10 +53,32 @@ after(async () => {
 test("the skills are listed with when to read each, the index first", async (t) => {
 	if (without(t)) return;
 	const out = await person.call("skill_list", {});
-	assert.deepEqual(out.skills.map((s) => s.name), NAMES);
+	assert.deepEqual(out.skills.filter((s) => !s.app).map((s) => s.name), NAMES, "the system's own, the index first");
+	assert.deepEqual(out.skills.slice(0, NAMES.length).map((s) => s.name), NAMES, "before any app's");
 	assert.equal(out.first, "desktop");
 	for (const s of out.skills) assert.ok(s.description.length > 60, `${s.name} says when to read it`);
 	assert.match(out.skills[0].description, /Start here/);
+});
+
+test("apps bring skills: the Canvas's are listed with their app, read whole, with their pages, and named by the app", async (t) => {
+	if (without(t)) return;
+	const out = await person.call("skill_list", {});
+	const canvas = out.skills.filter((s) => s.app === "Canvas").map((s) => s.name);
+	assert.deepEqual(canvas, ["canvas-design", "canvas-tools"]);
+	for (const s of out.skills.filter((s) => s.app)) assert.ok(s.madeBy && s.description.length > 60, `${s.name} says its maker and when to read it`);
+	const design = await person.call("skill_read", { name: "canvas-design" });
+	assert.equal(design.app, "Canvas");
+	assert.match(design.text, /^# Designing in Canvas/);
+	assert.ok(design.pages.includes("format.md") && design.pages.includes("guide/screens.md"), "it lists the pages beside it");
+	const page = await person.call("skill_read", { name: "canvas-design", page: "guide/screens.md" });
+	assert.match(page.text, /^# Screens/);
+	for (const file of ["../canvas-tools/SKILL.md", "SKILL.md", "/etc/passwd", "guide/../format.md", "missing.md"]) {
+		assert.equal((await person.call("skill_read", { name: "canvas-design", page: file })).error?.code, "not_found", file);
+	}
+	const actions = await person.call("app_actions", { app: "zimmo.canvas" });
+	assert.deepEqual(actions.skills, ["canvas-design", "canvas-tools"], "an app's actions point at its skills");
+	const index = await person.call("skill_read", {});
+	assert.match(index.text, /canvas-design/, "the index says apps bring skills");
 });
 
 test("the index says how to help, and names every other skill; each skill reads whole", async (t) => {
@@ -112,7 +134,7 @@ test("an agent at the door is told of the index when it connects, and reads the 
 	assert.ok((await scout.tools()).includes("skill_read"));
 	assert.equal((await scout.call("skill_read", { name: "workers" })).name, "workers", "an agent that holds nothing may still read how to work");
 	const listed = (await scout.rpc("resources/list", {})).result.resources.filter((r) => r.uri.startsWith("zimmo://skill/"));
-	assert.deepEqual(listed.map((r) => r.uri), NAMES.map((n) => `zimmo://skill/${n}`));
+	assert.deepEqual(listed.map((r) => r.uri), [...NAMES, "canvas-design", "canvas-tools"].map((n) => `zimmo://skill/${n}`), "the system's, then the apps'");
 	const got = (await scout.rpc("resources/read", { uri: "zimmo://skill/pages" })).result.contents[0];
 	assert.deepEqual([got.mimeType, got.text.startsWith("# Stateful pages")], ["text/markdown", true]);
 	assert.ok((await scout.rpc("resources/read", { uri: "zimmo://skill/../../contracts" })).error, "a resource is a skill's name and nothing else");

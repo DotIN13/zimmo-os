@@ -9,6 +9,7 @@ license.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+i_overlay = "9.2.1"
 # preserve_order keeps every field of a .pen file in the order the file had it.
 serde_json = { version = "1", features = ["preserve_order"] }
 

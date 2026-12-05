@@ -38,6 +38,8 @@ pub fn label_of(props: &Props) -> String {
 		"context" => "Context",
 		"icon" | "icon_font" => "Icon",
 		"script" => "Script",
+		"connection" => "Connection",
+		"line" => "Line",
 		"browser" => "Web page",
 		"ref" => "Instance",
 		"missing" => "Missing",
@@ -103,6 +105,8 @@ impl Engine {
 			"slot": self.slot.map(|s| json!([s[0].0, s[0].1, s[1].0, s[1].1])),
 			"labels": labels,
 			"pen": self.pen_preview(),
+			"points": self.points_overlay(),
+			"measure": self.measures(),
 		})
 	}
 
@@ -267,6 +271,9 @@ impl Engine {
 				"instance": own.is_some_and(|n| n.kind() == "ref"),
 				"ref": own.and_then(|n| n.get("ref")).cloned(),
 				"part": self.in_instance(key),
+				"slot": props.get("slot").is_some_and(|s| s.is_array()),
+				"slotIn": self.in_instance(key) && props.get("slot").is_some_and(|s| s.is_array()),
+				"changed": key.split_once('/').is_some_and(|(inst, rest)| self.doc.get(inst).and_then(|n| n.get("descendants")).and_then(|d| d.get(rest)).is_some()) || own.is_some_and(|n| n.kind() == "ref" && n.props.keys().any(|k| !matches!(k.as_str(), "type" | "id" | "ref" | "x" | "y" | "name"))),
 				"text": TEXTY.contains(&kind),
 			}));
 		}
@@ -282,6 +289,8 @@ impl Engine {
 			"items": items,
 			"variables": self.doc.meta.get("variables").cloned().unwrap_or_else(|| json!({})),
 			"themes": self.doc.meta.get("themes").cloned().unwrap_or_else(|| json!({})),
+			"preview": self.scene.preview.iter().map(|(a, v)| (a.clone(), json!(v))).collect::<serde_json::Map<String, Value>>(),
+			"theme": self.scene.theme.0.iter().map(|(a, v)| (a.clone(), json!(v))).collect::<serde_json::Map<String, Value>>(),
 			"components": components,
 			"count": self.doc.count(),
 			"canUndo": self.history.can_undo(),
@@ -291,6 +300,135 @@ impl Engine {
 			"editing": self.editing,
 			"zoom": self.camera.zoom,
 		})
+	}
+
+	/// Every item's box after layout, on the stage, for an agent to check a design without
+	/// drawing it: each with its parent, and what goes wrong: `cut` when a frame that cuts off
+	/// what sticks out hides part of it, `outside` when it reaches past its frame, `squeezed` when
+	/// layout left it no room, and on a frame `overflows` when its children need more than it has.
+	pub fn boxes(&self, under: Option<&str>) -> Value {
+		let mut out = Vec::new();
+		let round = |v: f64| (v * 100.0).round() / 100.0;
+		for handle in &self.doc.top {
+			let Some(root) = self.scene.roots.get(handle) else { continue };
+			for (i, item) in root.items.iter().enumerate() {
+				if !item.visible {
+					continue;
+				}
+				if let Some(top) = under {
+					let inside = root.index.get(top).is_some_and(|&t| root.is_under(i as u32, t));
+					if !inside {
+						continue;
+					}
+				}
+				let props = item.props(&self.doc);
+				let parent = item.parent.map(|p| &root.items[p as usize]);
+				let b = item.bounds;
+				let mut entry = json!({ "id": item.key, "kind": item.kind(&self.doc), "name": label_of(props), "x": round(b.x), "y": round(b.y), "width": round(b.w), "height": round(b.h) });
+				if let Some(p) = parent {
+					entry["parent"] = json!(p.key);
+					let pb = p.bounds;
+					let past = b.x < pb.x - 0.5 || b.y < pb.y - 0.5 || b.right() > pb.right() + 0.5 || b.bottom() > pb.bottom() + 0.5;
+					if past {
+						let clips = p.kind(&self.doc) == "frame" && p.props(&self.doc).get("clip").and_then(Value::as_bool) == Some(true);
+						entry[if clips { "cut" } else { "outside" }] = json!(true);
+					}
+				}
+				if (item.frame.w < 0.5 || item.frame.h < 0.5) && !matches!(item.kind(&self.doc), "path" | "connection" | "group") {
+					entry["squeezed"] = json!(true);
+				}
+				if item.kind(&self.doc) == "frame" && !item.children.is_empty() {
+					let kids = item.children.iter().map(|&c| root.items[c as usize].bounds).reduce(|a, c| a.union(&c));
+					if kids.is_some_and(|k| k.right() > b.right() + 0.5 || k.bottom() > b.bottom() + 0.5) {
+						entry["overflows"] = json!(true);
+					}
+				}
+				out.push(entry);
+				if out.len() >= 2000 {
+					break;
+				}
+			}
+		}
+		json!({ "items": out })
+	}
+
+	/// Where a box of `w` × `h` fits without touching anything on the top level, keeping 100 px
+	/// clear: to the right of `near` (or of everything), else below it.
+	pub fn room(&self, w: f64, h: f64, near: Option<&str>) -> (f64, f64) {
+		const GAP: f64 = 100.0;
+		let tops: Vec<crate::geom::Rect> = self.doc.top.iter().filter_map(|h| self.scene.roots.get(h)).map(|r| r.extent).filter(|e| e.w > 0.0 || e.h > 0.0).collect();
+		let Some(all) = tops.iter().copied().reduce(|a, b| a.union(&b)) else { return (0.0, 0.0) };
+		let anchor = near.and_then(|k| self.item(k)).map(|i| i.bounds).unwrap_or(all);
+		let free = |x: f64, y: f64| {
+			let r = crate::geom::Rect::new(x - GAP / 2.0, y - GAP / 2.0, w + GAP, h + GAP);
+			!tops.iter().any(|t| t.intersects(&r))
+		};
+		let round = |v: f64| v.round();
+		// along the row to the right, then rows below
+		let mut y = anchor.y;
+		for _ in 0..50 {
+			let mut x = anchor.right() + GAP;
+			for _ in 0..50 {
+				if free(x, y) {
+					return (round(x), round(y));
+				}
+				x += (w + GAP).max(50.0);
+			}
+			y += (h + GAP).max(50.0);
+		}
+		(round(all.right() + GAP), round(all.y))
+	}
+
+	/// With Option held: the distances from what is selected to what is under the pointer, or to
+	/// the frame it is in, each a line on the stage with its length in pixels.
+	pub fn measures(&self) -> Value {
+		if !self.alt || self.selection.is_empty() || self.gesture.is_active() {
+			return json!([]);
+		}
+		let Some(s) = self.selection_bounds() else { return json!([]) };
+		let target = self
+			.hover
+			.as_ref()
+			.filter(|h| !self.selection.contains(h))
+			.and_then(|h| self.item(h))
+			.map(|i| i.bounds)
+			.or_else(|| self.parent_key(&self.selection[0]).and_then(|p| self.item(&p)).map(|i| i.bounds));
+		let Some(t) = target else { return json!([]) };
+		let n = |v: f64| {
+			let r = (v * 100.0).round() / 100.0;
+			if r.fract() == 0.0 { format!("{}", r as i64) } else { format!("{r}") }
+		};
+		let mut lines = Vec::new();
+		let mut line = |a: (f64, f64), b: (f64, f64)| {
+			let d = (b.0 - a.0).abs() + (b.1 - a.1).abs();
+			if d > 0.01 {
+				lines.push(json!({ "a": [a.0, a.1], "b": [b.0, b.1], "label": n(d) }));
+			}
+		};
+		let (cy, cx) = (s.y + s.h / 2.0, s.x + s.w / 2.0);
+		let inside = t.x <= s.x && t.y <= s.y && t.right() >= s.right() && t.bottom() >= s.bottom();
+		if inside {
+			line((t.x, cy), (s.x, cy));
+			line((s.right(), cy), (t.right(), cy));
+			line((cx, t.y), (cx, s.y));
+			line((cx, s.bottom()), (cx, t.bottom()));
+		} else {
+			let my = (s.y.max(t.y) + s.bottom().min(t.bottom())) / 2.0;
+			let my = if s.y.max(t.y) <= s.bottom().min(t.bottom()) { my } else { cy };
+			let mx = (s.x.max(t.x) + s.right().min(t.right())) / 2.0;
+			let mx = if s.x.max(t.x) <= s.right().min(t.right()) { mx } else { cx };
+			if s.right() <= t.x {
+				line((s.right(), my), (t.x, my));
+			} else if t.right() <= s.x {
+				line((t.right(), my), (s.x, my));
+			}
+			if s.bottom() <= t.y {
+				line((mx, s.bottom()), (mx, t.y));
+			} else if t.bottom() <= s.y {
+				line((mx, t.bottom()), (mx, s.y));
+			}
+		}
+		json!(lines)
 	}
 
 	/// One line under 80 characters saying what the canvas holds, for the window's summary.

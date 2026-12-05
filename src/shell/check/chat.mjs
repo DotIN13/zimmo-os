@@ -275,6 +275,32 @@ await withCore({ port: 4652, fake: true }, (FAKE) => withBrowser(async (browser)
 	// ── closing ──
 	await page.locator(field).press("Escape");
 	check("Escape closes the conversation", await until(page, () => document.querySelector(".chat")?.hidden === true));
+
+	// ── opening it again, without sending anything ──
+	const isOpen = () => until(page, () => document.querySelector(".chat")?.hidden === false, null, 2000);
+	const isShut = () => until(page, () => document.querySelector(".chat")?.hidden === true, null, 2000);
+	await page.locator(".desk").click({ position: { x: 300, y: 300 } });
+	await page.locator('.composer .log-btn[aria-label="Show the conversation"]').click();
+	check("the composer's own button shows the conversation", await isOpen());
+	await page.locator('.composer .log-btn[aria-label="Hide the conversation"]').click();
+	check("and the same button hides it", await isShut());
+	await page.locator(".who-chip").click();
+	await page.locator(".popover:not(.leaving) .row", { hasText: "Scout" }).click();
+	check("choosing an agent shows its conversation", (await isOpen()) && (await page.locator(".who-chip .name").textContent()) === "Scout");
+	await page.locator(field).press("Escape");
+	await isShut();
+	await page.locator(field).blur();
+	await page.locator(field).click();
+	check("pressing the field of an agent that has talked shows what was said", await isOpen());
+	let flaky = 0;
+	for (let i = 0; i < 6; i++) {
+		await page.locator(field).press("Escape");
+		if (!(await isShut())) flaky++;
+		await page.locator('.composer .log-btn[aria-label="Show the conversation"]').click();
+		if (!(await isOpen())) flaky++;
+	}
+	check("it opens and closes every time, six times over", flaky === 0, `${flaky} misses`);
+	await page.locator(field).press("Escape");
 	check("nothing wrong in the console", problems.length === 0, problems.slice(0, 4).join(" | "));
 	await context.close();
 }));

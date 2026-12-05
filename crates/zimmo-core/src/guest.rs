@@ -102,6 +102,7 @@ impl Inner {
 	/// Someone signed in to their account opens a file of their home, or one shared with them,
 	/// in a browser: a window on it here, and the secret that names it. `signed` is the browser's
 	/// sign-in: the page is over when that is.
+	#[cfg(feature = "cloud")]
 	pub fn guest_open_home(&mut self, user: &Value, signed: &str, id: &str) -> ZResult<Value> {
 		self.guest_sweep();
 		let uid = user.s("id");
@@ -125,6 +126,7 @@ impl Inner {
 		let gone = || ZError::no_key("This page's session is over; open the link again");
 		let guest = self.relay.guests.get(session).cloned().ok_or_else(gone)?;
 		// a file of an account's home: the account, signed in, and what it may do with the file now
+		#[cfg(feature = "cloud")]
 		if let Some((id, signed)) = &guest.home {
 			let over = || ZError::no_key("This page's session is over; sign in to your cloud again");
 			let account = self.cloud_user(&guest.account).filter(|u| !u.b("disabled")).cloned().ok_or_else(over)?;
@@ -235,7 +237,7 @@ impl Inner {
 			.filter(|(_, g)| {
 				let still = match &g.home {
 					// its file is still the account's to open, and the browser is still signed in
-					Some((id, signed)) => self.home_place(&g.account, id).is_ok() && self.cloud.sessions.get(signed).is_some(),
+					Some((id, signed)) => home_still(self, &g.account, id, signed),
 					None => self.relay.shares.get(&g.share).is_some_and(|s| s["members"].get(&g.account).is_some()),
 				};
 				g.streams == 0 && g.left.is_some_and(|left| at - left > GONE_MS) || !still
@@ -277,7 +279,9 @@ pub async fn call(core: &Arc<Core>, session: &str, tool: &str, input: Value) -> 
 		// a change to a file of an account's home is told to the account's machines (cloud/home.rs)
 		let told = |core: &Arc<Core>| {
 			if let Some((id, _)) = &reach.guest.home {
+				#[cfg(feature = "cloud")]
 				core.with(|inner| inner.home_changed_here(id));
+				let _ = (id, core);
 			}
 		};
 		let at_home = reach.guest.home.is_some();
@@ -371,4 +375,16 @@ pub async fn call(core: &Arc<Core>, session: &str, tool: &str, input: Value) -> 
 		Ok(result) => json!({ "ok": true, "result": result }),
 		Err(err) => json!({ "ok": false, "error": err.to_value() }),
 	}
+}
+
+/// Is a page on a file of an account's home still good: the file still the account's to open,
+/// the browser still signed in? Only a cloud has homes.
+#[cfg(feature = "cloud")]
+fn home_still(inner: &Inner, account: &str, id: &str, signed: &str) -> bool {
+	inner.home_place(account, id).is_ok() && inner.cloud.sessions.get(signed).is_some()
+}
+
+#[cfg(not(feature = "cloud"))]
+fn home_still(_: &Inner, _: &str, _: &str, _: &str) -> bool {
+	false
 }

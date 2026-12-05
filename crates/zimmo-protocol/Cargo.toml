@@ -1,0 +1,12 @@
+[package]
+name = "zimmo-protocol"
+description = "What ZimmoOS and Zimmo Cloud must do alike: the protocol's version and the rules both sides check (spec §11.7)."
+edition.workspace = true
+version.workspace = true
+publish = false
+license.workspace = true
+
+[dependencies]
+hmac = "0.12"
+sha2 = "0.10"
+hex = "0.4"

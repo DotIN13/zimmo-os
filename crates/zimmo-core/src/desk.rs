@@ -250,6 +250,10 @@ impl Inner {
 				}
 			}
 		}
+		// whether agents work in a sandbox is the person's alone, whatever an agent may customise
+		if parts.iter().any(|p| p == "agents") {
+			return Err(ZError::no_capability(format!("Only {} decides whether agents work in a sandbox", self.sessions.person().map(|p| p.s("name").to_string()).unwrap_or_else(|| "the person".into()))));
+		}
 		for part in parts {
 			self.must(actor, "shell.customize", &Resource::part(part))?;
 		}
@@ -259,6 +263,10 @@ impl Inner {
 	/// Agent changes to the shell apply live with a toast and an Undo of that one change.
 	pub fn desk_shell_changed(&mut self, ops: &[Op], actor: &str, task: Option<&str>) {
 		self.desk_shell_known();
+		// the sandbox switched (Settings, Agents): sessions started the other way start again
+		if ops.iter().any(|op| op.path().is_empty() || op.path().starts_with("/agents")) {
+			self.agents_fence_changed();
+		}
 		let shell = self.desk_shell();
 		self.emit("shell.changed", json!({ "actor": actor, "task": task, "shell": shell }));
 		let Some(who) = self.actor(actor).filter(|a| a.is_agent()) else { return };
@@ -833,6 +841,10 @@ impl Inner {
 			if let Some(value) = result.get("value") {
 				set(&mut out, "value", value.clone());
 			}
+			// a picture the page made reaches an agent as an image (mcp.rs)
+			if let Some(picture) = result.opt_s("picture").filter(|p| p.starts_with("data:image/")) {
+				set(&mut out, "$image", json!(picture));
+			}
 			out
 		};
 		if !result.list("ops").is_empty() {
@@ -843,7 +855,7 @@ impl Inner {
 			let rev = self.desk_write_bytes(&file, &base64_bytes(bytes), actor, task)?;
 			return Ok(with_value(json!({ "rev": rev, "action": action })));
 		}
-		Ok(json!({ "action": action, "value": result.get("value").cloned().unwrap_or(Value::Null) }))
+		Ok(with_value(json!({ "action": action, "value": result.get("value").cloned().unwrap_or(Value::Null) })))
 	}
 
 	/// Makes a file hold new bytes, as one change by an actor. Returns the file's revision.

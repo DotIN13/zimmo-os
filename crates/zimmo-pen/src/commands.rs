@@ -43,7 +43,13 @@ fn keys_of(args: &Value, key: &str) -> Option<Vec<String>> {
 impl Engine {
 	pub fn command(&mut self, name: &str, args: &Value) -> Done {
 		match name {
-			"delete" => self.delete(),
+			"delete" => {
+				if self.points.is_some() {
+					self.points_delete();
+					return ok();
+				}
+				self.delete()
+			}
 			"duplicate" => {
 				let tops = self.own_tops();
 				self.history.open();
@@ -180,6 +186,85 @@ impl Engine {
 				Ok(json!({ "id": id }))
 			}
 			"detach" => self.detach(),
+			"comments" => {
+				self.comments = args.get("show").and_then(Value::as_bool).unwrap_or(!self.comments);
+				self.doc.dirty.all = true;
+				self.refresh();
+				Ok(json!({ "show": self.comments }))
+			}
+			"boxes" => Ok(self.boxes(text(args, "key"))),
+			"room" => {
+				let (w, h) = (args.get("width").and_then(Value::as_f64).unwrap_or(400.0), args.get("height").and_then(Value::as_f64).unwrap_or(300.0));
+				let at = self.room(w, h, text(args, "near"));
+				Ok(json!({ "x": at.0, "y": at.1, "width": w, "height": h }))
+			}
+			"boolean" => self.boolean(text(args, "how").unwrap_or("union")),
+			"editPath" => {
+				let key = text(args, "key").map(str::to_owned).or_else(|| self.selection.first().cloned()).unwrap_or_default();
+				if self.begin_points(&key) { ok() } else { Err("Only a path\u{2019}s points can be edited".into()) }
+			}
+			"reset" => {
+				// a copy back to its component: a part loses what was changed in it; a copy's own
+				// root loses every change, its own fields and all those inside it
+				let keys = keys_of(args, "keys").unwrap_or_else(|| self.selection.clone());
+				let mut edits = Vec::new();
+				for key in &keys {
+					if let Some((inst, rest)) = key.split_once('/') {
+						edits.push(Edit::Set { id: inst.to_owned(), path: vec!["descendants".into(), rest.to_owned()], value: None });
+					} else if let Some(node) = self.doc.get(key).filter(|n| n.kind() == "ref") {
+						for field in node.props.keys() {
+							if !matches!(field.as_str(), "type" | "id" | "ref" | "x" | "y" | "name") {
+								edits.push(Edit::unset(key, field));
+							}
+						}
+					}
+				}
+				let made = self.apply_step(edits);
+				Ok(json!({ "changed": made }))
+			}
+			"goto" => {
+				// from a copy, or a part of one, to the component it copies
+				let Some(key) = text(args, "key").map(str::to_owned).or_else(|| self.selection.first().cloned()) else { return Err("goto needs a copy selected".into()) };
+				let root = key.split('/').next().unwrap_or(&key).to_owned();
+				let Some(of) = self.doc.get(&root).and_then(|n| n.get("ref")).and_then(Value::as_str).map(str::to_owned).filter(|r| self.doc.has(r)) else { return Err("That is not a copy of a component here".into()) };
+				self.scope = self.parent_key(&of);
+				self.select(vec![of.clone()]);
+				self.fit(true);
+				Ok(json!({ "component": of }))
+			}
+			"slot" => {
+				// a frame of a component each copy fills with its own items
+				let on = args.get("on").and_then(Value::as_bool).unwrap_or(true);
+				let keys: Vec<String> = self.selection.iter().filter(|k| !self.in_instance(k) && self.item(k).is_some_and(|i| i.kind(&self.doc) == "frame")).cloned().collect();
+				let edits = keys.iter().map(|key| if on { Edit::set(key, "slot", json!([])) } else { Edit::unset(key, "slot") }).collect();
+				self.apply_step(edits);
+				ok()
+			}
+			"fillSlot" => {
+				// a copy of a component put into a copy's slot: kept in the copy's descendants
+				let (Some(key), Some(of)) = (text(args, "key").map(str::to_owned).or_else(|| self.selection.first().cloned()), text(args, "ref").map(str::to_owned)) else { return Err("fillSlot needs the slot and a component".into()) };
+				if !self.doc.has(&of) {
+					return Err("There is no such component".into());
+				}
+				let Some((inst, rest)) = key.split_once('/').map(|(a, b)| (a.to_owned(), b.to_owned())) else { return Err("A slot is filled in a copy of its component".into()) };
+				let had: Vec<Value> = self.doc.get(&inst).and_then(|n| n.get("descendants")).and_then(|d| d.get(&rest)).and_then(|o| o.get("children")).and_then(Value::as_array).cloned().unwrap_or_default();
+				let id = self.new_id();
+				let mut kids = had;
+				kids.push(json!({ "type": "ref", "id": id, "ref": of }));
+				self.apply_step(vec![Edit::Set { id: inst, path: vec!["descendants".into(), rest, "children".into()], value: Some(Value::Array(kids)) }]);
+				Ok(json!({ "id": id }))
+			}
+			"preview" => {
+				// the canvas shown in another theme, for looking: nothing in the file changes
+				let Some(axis) = text(args, "axis").map(str::to_owned) else { return Err("preview needs an axis".into()) };
+				self.scene.preview.retain(|(a, _)| a != &axis);
+				if let Some(value) = text(args, "value") {
+					self.scene.preview.push((axis, value.to_owned()));
+				}
+				self.doc.dirty.all = true;
+				self.refresh();
+				ok()
+			}
 			"copy" => Ok(self.clip()),
 			"cut" => {
 				let data = self.clip();
@@ -248,7 +333,10 @@ impl Engine {
 				ok()
 			}
 			"enter" => {
-				if self.pen.is_some() {
+				if self.points.is_some() {
+					self.end_points();
+				} else if self.selection.len() == 1 && self.begin_points(&self.selection[0].clone()) {
+				} else if self.pen.is_some() {
 					self.pen_finish(false);
 				} else if let Some(key) = self.selection.first().cloned() {
 					let Some(item) = self.item(&key) else { return ok() };
@@ -259,6 +347,25 @@ impl Engine {
 						self.scope = Some(key);
 						self.select(kids);
 					}
+				}
+				ok()
+			}
+			"parent" => {
+				// up one level: the selection's parents are selected, and the scope is their parent
+				let mut parents: Vec<String> = Vec::new();
+				let mut scope: Option<String> = None;
+				for key in self.selection.clone() {
+					let Some((root, i)) = self.locate(&key) else { continue };
+					let Some(p) = root.items[i as usize].parent else { continue };
+					let parent = &root.items[p as usize];
+					scope = parent.parent.map(|g| root.items[g as usize].key.clone());
+					if !parents.contains(&parent.key) {
+						parents.push(parent.key.clone());
+					}
+				}
+				if !parents.is_empty() {
+					self.scope = scope;
+					self.select(parents);
 				}
 				ok()
 			}

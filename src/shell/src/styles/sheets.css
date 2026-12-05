@@ -42,7 +42,7 @@
 	width: 100%;
 	padding: 4px 14px;
 	border-radius: var(--r-inner);
-	background: #ffffffb3;
+	background: var(--well);
 }
 .sheet .row {
 	display: flex;
@@ -142,10 +142,334 @@
 	height: 36px;
 	padding: 0 12px;
 	border-radius: var(--r-inner);
-	border: 1px solid #00000014;
-	background: #ffffffb3;
+	border: 1px solid var(--field-line);
+	background: var(--field);
 	font-size: 14px;
 	color: var(--ink);
 	user-select: text;
 }
 
+
+/* ── the computer chooser (ui/ComputerChooser.tsx): an open panel over the Core's dirs door ── */
+.sheet:has(> .chooser) {
+	width: 820px;
+	height: min(580px, calc(100% - 120px));
+	padding: 18px 16px 14px;
+	align-items: stretch;
+	overflow: hidden;
+}
+.chooser {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	outline: 0;
+}
+.chooser header {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.chooser .body {
+	flex: 1;
+	min-height: 0;
+	display: grid;
+	grid-template-columns: 180px minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
+	gap: 10px;
+}
+.chooser .side {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	overflow: auto;
+	padding-right: 2px;
+}
+.chooser .group {
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--muted);
+	padding: 10px 8px 4px;
+}
+.chooser .group:first-child {
+	padding-top: 2px;
+}
+.chooser .place {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 30px;
+	padding: 0 8px;
+	border-radius: var(--r-app-button);
+	font-size: 13px;
+	color: var(--ink);
+	text-align: left;
+}
+.chooser .place span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.chooser .place :is(.icon) {
+	color: var(--blue);
+	flex: none;
+}
+.chooser .place:hover {
+	background: var(--hover);
+}
+.chooser .place[aria-current="true"] {
+	background: #00000014;
+	font-weight: 600;
+}
+.chooser .main {
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	border-radius: var(--r-inner);
+	background: var(--well);
+	overflow: hidden;
+}
+.chooser .pathbar {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	flex: none;
+	padding: 6px 8px;
+	border-bottom: 1px solid #0000000f;
+}
+.chooser .icon-btn {
+	width: 28px;
+	height: 28px;
+	display: grid;
+	place-items: center;
+	border-radius: var(--r-app-button);
+	color: var(--soft);
+	flex: none;
+}
+.chooser .icon-btn:hover:not(:disabled) {
+	background: #0000000f;
+}
+.chooser .icon-btn:disabled {
+	opacity: 0.35;
+}
+.chooser .crumbs {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.chooser .crumb {
+	flex: none;
+	height: 26px;
+	padding: 0 6px;
+	border-radius: 6px;
+	font-size: 13px;
+	color: var(--muted-2);
+	white-space: nowrap;
+}
+.chooser .crumb:hover {
+	background: #0000000f;
+	color: var(--ink);
+}
+.chooser .crumb:last-child {
+	color: var(--ink);
+	font-weight: 600;
+}
+.chooser .crumb + .crumb::before {
+	content: "›";
+	margin-right: 8px;
+	color: var(--muted);
+	font-weight: 400;
+}
+.chooser .find {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 28px;
+	padding: 0 8px;
+	width: 150px;
+	flex: none;
+	border-radius: var(--r-app-button);
+	background: var(--field);
+	border: 1px solid var(--field-line);
+	color: var(--muted);
+}
+.chooser .find input {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	background: none;
+	font-size: 13px;
+	color: var(--ink);
+	outline: 0;
+}
+.chooser .list {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	padding: 4px;
+	outline: 0;
+}
+.chooser .item {
+	display: grid;
+	grid-template-columns: 22px minmax(0, 1fr) 96px 70px 16px;
+	align-items: center;
+	gap: 10px;
+	height: 32px;
+	padding: 0 8px;
+	border-radius: 7px;
+	font-size: 13px;
+	cursor: default;
+	user-select: none;
+}
+.chooser .item img {
+	width: 22px;
+	height: 22px;
+	object-fit: contain;
+}
+.chooser .item .name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.chooser .item :is(.date, .size) {
+	font-size: 12px;
+	color: var(--muted);
+	text-align: right;
+	white-space: nowrap;
+}
+.chooser .item .go {
+	color: var(--muted);
+	display: grid;
+}
+.chooser .item:hover {
+	background: #0000000a;
+}
+.chooser .item.faint {
+	opacity: 0.6;
+}
+.chooser .item.off {
+	opacity: 0.4;
+}
+.chooser .item.chosen {
+	background: var(--blue);
+	color: #fff;
+	opacity: 1;
+}
+.chooser .item.chosen :is(.date, .size, .go) {
+	color: #ffffffcc;
+}
+.chooser .list:not(:focus-within) .item.chosen {
+	background: #0000001f;
+	color: var(--ink);
+}
+.chooser .list:not(:focus-within) .item.chosen :is(.date, .size, .go) {
+	color: var(--muted);
+}
+.chooser .item.naming {
+	grid-template-columns: 22px minmax(0, 1fr);
+}
+.chooser .name-field {
+	height: 24px;
+	padding: 0 6px;
+	border-radius: 5px;
+	border: 2px solid var(--blue);
+	background: var(--field);
+	font-size: 13px;
+	color: var(--ink);
+	outline: 0;
+}
+.chooser .empty {
+	margin: 24px 0;
+	text-align: center;
+	font-size: 13px;
+	color: var(--muted);
+}
+.chooser .error {
+	margin: 0;
+	padding: 8px 12px;
+	font-size: 12px;
+	color: var(--red);
+	border-top: 1px solid #0000000f;
+}
+.chooser footer {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.chooser footer .small-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+.chooser .go-to {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	color: var(--muted-2);
+	width: 230px;
+}
+.chooser .go-to input {
+	flex: 1;
+	min-width: 0;
+	height: 28px;
+	padding: 0 8px;
+	border-radius: var(--r-app-button);
+	border: 1px solid var(--field-line);
+	background: var(--field);
+	font-size: 12px;
+	color: var(--ink);
+	user-select: text;
+}
+.chooser .grow {
+	flex: 1;
+}
+.chooser footer .buttons {
+	width: auto;
+	padding: 0;
+}
+.chooser footer .buttons button {
+	flex: none;
+	height: 32px;
+	padding: 0 16px;
+	max-width: 260px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.chooser footer .buttons button:disabled {
+	opacity: 0.45;
+}
+@media (max-width: 700px) {
+	.chooser .body {
+		grid-template-columns: 1fr;
+		grid-template-rows: auto minmax(0, 1fr);
+	}
+	.chooser .side {
+		flex-direction: row;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+	}
+	.chooser .group {
+		display: none;
+	}
+	.chooser .place {
+		flex: none;
+	}
+	.chooser .item {
+		grid-template-columns: 22px minmax(0, 1fr) 16px;
+	}
+	.chooser .item :is(.date, .size) {
+		display: none;
+	}
+	.chooser footer {
+		flex-wrap: wrap;
+	}
+	.chooser .go-to {
+		width: 100%;
+	}
+}

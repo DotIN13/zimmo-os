@@ -8,6 +8,9 @@
 
 import "./style.css";
 import init, { Pen } from "./pen/pen.js";
+import { agentActions } from "./agent";
+import { pasteSvg, takePendingCopy } from "./exchange";
+import { dropComment, placingComment, present, startComment } from "./present";
 import wasmUrl from "./pen/pen_bg.wasm?url";
 import { play, type Assets, type View } from "./draw";
 import { drawOverlay, type Overlay } from "./overlay";
@@ -115,7 +118,7 @@ export function redraw() {
 			if (kind === "image" && !images.has(name)) void loadImage(name);
 			if (kind === "icon" && !icons.has(name)) loadIcon(name);
 		}
-		drawOverlay(marks.getContext("2d")!, JSON.parse(pen.overlay()) as Overlay, v, dark);
+		drawOverlay(marks.getContext("2d")!, JSON.parse(pen.overlay()) as Overlay, v, dark, settings.pixelGrid);
 		placeField();
 	});
 }
@@ -202,6 +205,13 @@ let last = { at: 0, x: 0, y: 0, button: 0, clicks: 0 };
 let held = false; // a button is down on the stage
 stage.addEventListener("pointerdown", (e) => {
 	if (e.button === 2) return; // the menu's
+	if (placingComment() && e.button === 0) {
+		const [px, py] = at(e);
+		const v = view();
+		dropComment((px - v.x) / v.zoom, (py - v.y) / v.zoom);
+		stage.style.cursor = "";
+		return refresh();
+	}
 	stage.setPointerCapture(e.pointerId);
 	if (document.activeElement === field) field.blur();
 	stage.focus();
@@ -221,9 +231,18 @@ stage.addEventListener("pointermove", (e) => {
 		pen.pointer_up(x, y, mods(e));
 	}
 	pen.pointer_move(x, y, mods(e));
+	pointerAt = [x, y];
 	cursor = pen.cursor(x, y);
 	refresh();
 });
+// Option pressed or let go where the pointer rests: the distances show or go (the engine measures)
+let pointerAt: [number, number] = [0, 0];
+for (const kind of ["keydown", "keyup"] as const)
+	addEventListener(kind, (e) => {
+		if (e.key !== "Alt" || !pen) return;
+		pen.pointer_move(pointerAt[0], pointerAt[1], mods(e));
+		refresh();
+	});
 stage.addEventListener("pointerup", (e) => {
 	const [x, y] = at(e);
 	held = false;
@@ -274,6 +293,9 @@ function key(e: KeyboardEvent) {
 	if (cmd && k === "a") return done(), command("selectAll");
 	if (cmd && k === "d") return done(), command("duplicate");
 	if (cmd && k === "g") return done(), command(e.shiftKey ? "ungroup" : e.altKey ? "frame" : "group");
+	// with Option a letter key types another letter: the key itself is read
+	if (cmd && e.altKey && e.code === "KeyC") return done(), copyStyle();
+	if (cmd && e.altKey && e.code === "KeyV") return done(), pasteStyle();
 	if (cmd && (k === "c" || k === "x" || k === "v")) return; // the browser's own copy, cut and paste events carry these
 	if (cmd && k === "0") return done(), command("zoom", { fit: "all" });
 	if (cmd && k === "1") return done(), command("zoom", { to: 1 });
@@ -284,18 +306,28 @@ function key(e: KeyboardEvent) {
 	if (cmd && k === "[") return done(), command("order", { how: e.altKey ? "back" : "backward" });
 	if (cmd && e.shiftKey && k === "h") return done(), ui.toggle("hide");
 	if (cmd && e.shiftKey && k === "l") return done(), ui.toggle("lock");
+	if (cmd && e.shiftKey && k === "e") return done(), ui.exportSheet();
 	if (cmd && k === "e") return done(), void exportAs("png");
+	if (cmd && e.shiftKey && k === "r") return done(), void pasteReplace();
+	if (cmd && k === "k") return done(), ui.palette();
+	if (cmd && k === "Enter") return done(), void present(JSON.parse(pen.inspect()).items[0]?.key).catch((err) => ui.say(err.message));
+	if (cmd && k === "/") return done(), ui.shortcuts();
+	if (k === "?" ) return done(), ui.shortcuts();
+	if (cmd && e.shiftKey && k === "'") return done(), settings.toggle("pixelGrid");
 	if (cmd) return;
 	if (k === "Delete" || k === "Backspace") return done(), command("delete");
 	if (k === "Escape") return done(), command("escape");
-	if (k === "Enter") return done(), command("enter");
+	if (k === "Enter") return done(), command(e.shiftKey ? "parent" : "enter");
+	if (e.shiftKey && k === "h") return done(), command("flip", { axis: "x" });
+	if (e.shiftKey && k === "v") return done(), command("flip", { axis: "y" });
 	if (k.startsWith("Arrow")) {
-		const step = e.shiftKey ? 10 : 1;
+		const step = e.shiftKey ? settings.nudge : 1;
 		const [dx, dy] = k === "ArrowLeft" ? [-step, 0] : k === "ArrowRight" ? [step, 0] : k === "ArrowUp" ? [0, -step] : [0, step];
 		return done(), command("nudge", { dx, dy });
 	}
 	if (k === "]") return done(), command("order", { how: "front" });
 	if (k === "[") return done(), command("order", { how: "back" });
+	if (k === "c" && !e.shiftKey) return done(), startComment(), (stage.style.cursor = "copy"), ui.say("Click where the comment goes");
 	if (TOOL_KEYS[k]) return done(), command("tool", { name: TOOL_KEYS[k] });
 }
 addEventListener("keydown", key);
@@ -308,6 +340,7 @@ addEventListener("blur", () => (space = false));
 
 /** Copies what is selected: as the engine's own clipboard text, which another canvas can paste whole. */
 function copy(e: ClipboardEvent, cut: boolean) {
+	if (takePendingCopy(e)) return;
 	if ((e.target as HTMLElement).closest?.("input, textarea")) return;
 	e.preventDefault();
 	const out = command(cut ? "cut" : "copy");
@@ -320,6 +353,47 @@ addEventListener("cut", (e) => copy(e, true));
 /** What this window copied last: its menu's Paste gives it back, since a page may not read the clipboard unasked. */
 let lastCopied = "";
 export const canPaste = () => lastCopied !== "";
+
+/** The look of the first selected item, kept to put on others (Option Command C, Option Command V). */
+const STYLE_KEYS = ["fill", "stroke", "strokeWidth", "strokeAlignment", "strokeDash", "strokeLinecap", "strokeLinejoin", "effect", "opacity", "cornerRadius", "fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "textAlign", "underline", "strikethrough"];
+let copiedStyle: Record<string, unknown> | null = null;
+export const hasStyle = () => copiedStyle !== null;
+export function copyStyle() {
+	const first = JSON.parse(pen.inspect()).items[0];
+	if (!first) return;
+	copiedStyle = Object.fromEntries(STYLE_KEYS.map((k) => [k, first.props[k] ?? null]));
+	ui.say("Copied its look");
+}
+export function pasteStyle() {
+	if (!copiedStyle) return;
+	command("set", { set: copiedStyle });
+}
+
+/** What was copied, put in place of what is selected: where the first one was, the same size (pen's paste to replace). */
+export async function pasteReplace() {
+	if (!lastCopied) return ui.say("Copy something first");
+	const items = JSON.parse(pen.inspect()).items as Array<{ key: string; x: number; y: number; w: number; h: number }>;
+	if (!items.length) return ui.say("Select what to replace");
+	const at = items[0];
+	const made = command("paste", { data: JSON.parse(lastCopied) });
+	if (made === null) return;
+	const pasted = JSON.parse(pen.inspect()).items.map((i: { key: string }) => i.key) as string[];
+	command("set", { keys: pasted.slice(0, 1), set: { x: Math.round(at.x), y: Math.round(at.y), width: Math.round(at.w), height: Math.round(at.h) } });
+	command("select", { keys: items.map((i) => i.key) });
+	command("delete");
+	command("select", { keys: pasted });
+}
+
+/** The view's own settings, for this window only: not kept in the file. */
+export const settings = {
+	pixelGrid: true,
+	nudge: 10,
+	toggle(key: "pixelGrid") {
+		this[key] = !this[key];
+		redraw();
+		ui.say(this[key] ? "The pixel grid shows from 800%" : "No pixel grid");
+	},
+};
 export const pasteCopied = () => void paste();
 
 /** Pastes: items copied from a canvas, a picture from the clipboard, or plain words as a text. */
@@ -344,6 +418,8 @@ async function paste(e?: ClipboardEvent) {
 		return;
 	}
 	if (!text) return;
+	// an SVG (from a file, or Figma's Copy as SVG) comes in as shapes to edit
+	if (pasteSvg(text)) return;
 	let data: unknown = null;
 	try {
 		data = JSON.parse(text);
@@ -413,12 +489,34 @@ field.addEventListener("blur", () => {
 // ── words measured for the engine ────────────────────────────────────────────
 
 const ruler = document.createElement("canvas").getContext("2d")!;
-function measure(text: string, font: string, spacing: number): number {
+export function measure(text: string, font: string, spacing: number): number {
 	if (ruler.font !== font) ruler.font = font;
 	return ruler.measureText(text).width + spacing * [...text].length;
 }
 
 // ── out of the canvas: a picture or an SVG of what is selected, or of everything ──
+
+/** A picture of some items (none: the whole canvas) at a scale, as a PNG data address, once the
+ *  pictures and icons they need are loaded. */
+export async function pictureOf(keys: string[], wanted = 2, white = false): Promise<{ url: string; width: number; height: number }> {
+	const need = JSON.parse(pen.needs(JSON.stringify(keys))) as { icons: string[]; images: string[] };
+	for (const n of need.icons) if (!icons.has(n)) loadIcon(n);
+	await Promise.all(need.images.filter((u) => !images.has(u)).map((u) => loadImage(u)));
+	const got = pen.display_of(JSON.stringify(keys));
+	const [x, y, w, h] = [got[0], got[1], Math.max(1, got[2]), Math.max(1, got[3])];
+	// as large as asked, as far as a canvas may be large
+	const scale = Math.min(wanted, 8192 / Math.max(w, h));
+	const out = document.createElement("canvas");
+	[out.width, out.height] = [Math.ceil(w * scale), Math.ceil(h * scale)];
+	const ctx = out.getContext("2d")!;
+	if (white) {
+		ctx.fillStyle = dark ? "#1c1c1e" : "#ffffff";
+		ctx.fillRect(0, 0, out.width, out.height);
+	}
+	strings.push(...pen.new_strings());
+	play(ctx, got.subarray(4), strings, { x: -x * scale, y: -y * scale, zoom: scale, dpr: 1, width: out.width, height: out.height }, assets, false);
+	return { url: out.toDataURL("image/png"), width: out.width, height: out.height };
+}
 
 export async function exportAs(kind: "png" | "svg") {
 	const keys = JSON.parse(pen.inspect()).items.map((i: { key: string }) => i.key) as string[];
@@ -431,14 +529,7 @@ export async function exportAs(kind: "png" | "svg") {
 			await zimmo.host("saveBeside", { name: `${stem}.svg`, text: svg });
 			return ui.say(`Saved ${stem}.svg beside the canvas`);
 		}
-		const got = pen.display_of(JSON.stringify(keys));
-		const [x, y, w, h] = [got[0], got[1], Math.max(1, got[2]), Math.max(1, got[3])];
-		// twice the size, as far as a canvas may be large
-		const scale = Math.min(2, 8192 / Math.max(w, h));
-		const out = document.createElement("canvas");
-		[out.width, out.height] = [Math.ceil(w * scale), Math.ceil(h * scale)];
-		play(out.getContext("2d")!, got.subarray(4), strings.concat(pen.new_strings()), { x: -x * scale, y: -y * scale, zoom: scale, dpr: 1, width: out.width, height: out.height }, assets, false);
-		const base64 = out.toDataURL("image/png").split(",")[1];
+		const base64 = (await pictureOf(keys, 2)).url.split(",")[1];
 		await zimmo.host("saveBeside", { name: `${stem}.png`, base64 });
 		ui.say(`Saved ${stem}.png beside the canvas`);
 	} catch (err) {
@@ -462,6 +553,7 @@ zimmo.ready.then(async () => {
 	command("zoom", { fit: "all" });
 
 	zimmo.expose({ schema: true, describe: () => pen.describe() });
+	agentActions();
 	// what a console, or a check, may ask this page: what is selected, where its marks are, where the view is
 	Object.assign(globalThis, { canvas: { facts: () => JSON.parse(pen.inspect()), marks: () => JSON.parse(pen.overlay()), state: () => JSON.parse(pen.state()), view } });
 	zimmo.onChange(heard);

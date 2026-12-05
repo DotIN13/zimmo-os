@@ -8,7 +8,7 @@
 		<link rel="stylesheet" crossorigin href="./app.css">
 	</head>
 	<body>
-		<nav id="side" class="z-sidebar" aria-label="Places"></nav>
+		<nav id="side" class="z-sidebar" aria-label="Places" data-z-resize="right" data-z-min="150" data-z-max="360"></nav>
 		<div id="pane">
 			<!-- The tools are the window's top row, beside its buttons; the window is dragged by this bar. -->
 			<header id="bar" class="z-bar" data-z-drag role="toolbar" aria-label="Folder"></header>
@@ -20,12 +20,13 @@
 				<div id="status" role="status" aria-live="polite"></div>
 			</footer>
 		</div>
-		<aside id="info" aria-label="Info" hidden></aside>
+		<aside id="info" aria-label="Info" data-z-resize="left" data-z-min="220" data-z-max="460" hidden></aside>
 		<div id="look" hidden></div>
 		<input id="picker" type="file" multiple hidden />
 		<div id="say" class="z-toast" role="status" aria-live="polite"></div>
 		<div id="pops"></div>
 		<script src="@lib/zimmo.js" ></script>
 		<script src="@lib/regions.js" ></script>
+		<script src="@lib/panels.js" ></script>
 	</body>
 </html>

@@ -49,6 +49,12 @@ Each class is one piece.
 | `z-status` | the row at the window's foot | a count, a state |
 | `z-sidebar`, `z-grab` | a sidebar that floats in the window; the part of it the window is dragged by | |
 
+**Side panels the person can widen.** Load `@lib/panels.js` and mark a side panel with an `id` and
+`data-z-resize="right"` (a handle on its right edge, for a panel on the left) or `"left"` (for one
+on the right), with `data-z-min` and `data-z-max` in pixels (160 and 520 if left out). The person
+drags the handle or uses the arrow keys on it; two clicks put it back. Each app's widths are kept
+on the machine, so every window of the app opens with them. Mark every side panel of your app.
+
 A window that reads well, from top to bottom:
 
 ```html
@@ -62,6 +68,7 @@ A window that reads well, from top to bottom:
 <div class="z-toast" id="toast" role="status" aria-live="polite"></div>
 <script src="@lib/zimmo.js"></script>
 <script src="@lib/regions.js"></script>
+<script src="@lib/panels.js"></script>
 ```
 
 ## The top of the window

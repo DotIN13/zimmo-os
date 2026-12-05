@@ -2,14 +2,17 @@
 
 A desktop that people and agents share as equals (spec: `docs/SPEC.md`). This is the stack of
 spec §11.5: one Core in Rust on Loro and SQLite, a Solid 2.0 shell, the built-in apps on their
-engines, a Tauri app round the same shell, and sharing through the same Core run as a relay.
+engines, a Tauri app round the same shell, and Zimmo Cloud as a second program on the same shared
+crates (spec §11.7).
 The first build in plain Node, which this one was ported from and judged against, is retired.
 
 ## Run it
 
 ```sh
 export PATH="$HOME/.cargo/bin:$PATH"
-cargo build                                          # the Core (zimmod), the MCP relay (zimmo-mcp)
+cargo build -p zimmod -p zimmo-mcp                   # ZimmoOS's Core (zimmod) and the MCP relay (zimmo-mcp)
+cargo build -p zimmo-cloud                           # Zimmo Cloud (zimmo-cloud): build it on its own, so
+                                                     # zimmod is not built with the cloud's parts too
 (cd src/shell && npm install && npx vite build)      # the shell, into shell/
 ZIMMO_INSTALL=$PWD ZIMMO_ROOT=/tmp/zimmo-root ZIMMO_PORT=4620 target/debug/zimmod --demo
 # open http://127.0.0.1:4620  (Ana, password zimmo: a new desktop with the base apps and two sticky notes)
@@ -19,7 +22,10 @@ ZIMMO_INSTALL=$PWD ZIMMO_ROOT=/tmp/zimmo-root ZIMMO_PORT=4620 target/debug/zimmo
 
 - The native app: `cargo build -p ZimmoOS`, then `ZIMMO_INSTALL=$PWD target/debug/ZimmoOS --demo`
   (`docs/NATIVE.md`).
-- A web Core, for sharing: `ZIMMO_RELAY=1 ZIMMO_PORT=4630 target/debug/zimmod` (`docs/SHARING.md`).
+- A small web Core, for sharing by invitation: `ZIMMO_RELAY=1 ZIMMO_PORT=4630 target/debug/zimmod`
+  (`docs/SHARING.md`).
+- Zimmo Cloud (accounts, sync, sharing by email, files in a browser): `ZIMMO_PORT=4630
+  target/debug/zimmo-cloud` (`docs/CLOUD.md`). It has no agents, backends, proxy or key store.
 - An agent from outside: `claude mcp add zimmo -- target/debug/zimmo-mcp`, then sign in. It is
   told to read the skill `desktop` first (`skill_read`); workers get the same eight skills as the
   plugin `system/plugin` (`docs/SPEC.md` §10.5).
@@ -41,9 +47,13 @@ The browser checks drive real Chrome through Playwright, taken from the Decks ap
 
 ```
 contracts/          tools, events, errors, the permission table and its cases: data, read by the Core and the suite
+crates/zimmo-protocol  what both programs check alike: the protocol's version, roles, password derivation, account and path rules
 crates/zimmo-doc    a file as a Loro document: JSON state, patches, the four merge rules
-crates/zimmo-core   the Core: store, permission, tasks, desk, notices, agents, proxy, backends, sharing, doors
-crates/zimmod       the Core as a program
+crates/zimmo-seal   private shares' cryptography, the same on desktops and on the cloud
+crates/zimmo-core   the Core: store, permission, tasks, desk, notices, sharing, doors; feature `desktop`
+                    (agents, proxy, backends, key store, the cloud's client side), feature `cloud` (accounts, homes, mail)
+crates/zimmod       ZimmoOS's Core as a program (feature desktop)
+crates/zimmo-cloud  Zimmo Cloud as a program (feature cloud)
 crates/zimmo-mcp    the local MCP relay
 crates/zimmo-pen    the Canvas engine (Rust, built to WebAssembly)
 src/shell           the shell (Solid 2.0)

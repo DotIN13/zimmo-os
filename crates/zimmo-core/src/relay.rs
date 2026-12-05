@@ -47,10 +47,7 @@ use std::sync::Arc;
 use tokio::sync::mpsc;
 
 /// The roles, lowest first. Each can do what those before it can.
-pub const ROLES: [&str; 4] = ["viewer", "commenter", "editor", "owner"];
-pub fn rank(role: &str) -> usize {
-	ROLES.iter().position(|r| *r == role).map_or(0, |at| at + 1)
-}
+pub use zimmo_protocol::{rank, ROLES};
 
 pub struct Relay {
 	pub accounts: Table,

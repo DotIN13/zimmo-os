@@ -4,6 +4,7 @@
 // open a file in a window and reach into its frame.
 //
 //   ZIMMO_CORE_CMD   the Core's program (default: <project>/target/debug/zimmod)
+//   ZIMMO_CLOUD_CMD  Zimmo Cloud's, for a Core given ZIMMO_RELAY=1 (default: <project>/target/debug/zimmo-cloud)
 //   ZIMMO_INSTALL    the install tree it serves (default: the project's root)
 //   DECKS_APP_DIR    where playwright is installed
 //   HEADED=1         show the browser
@@ -27,7 +28,8 @@ export async function withCore({ port, scratch, env = {} }, run) {
 	const root = path.join(scratch, `root-${port}`);
 	fs.rmSync(root, { recursive: true, force: true });
 	fs.mkdirSync(root, { recursive: true });
-	const command = process.env.ZIMMO_CORE_CMD ?? path.join(PROJECT, "target/debug/zimmod");
+	// a Core with ZIMMO_RELAY is Zimmo Cloud, its own program (spec §11.7)
+	const command = env.ZIMMO_RELAY === "1" ? (process.env.ZIMMO_CLOUD_CMD ?? path.join(PROJECT, "target/debug/zimmo-cloud")) : (process.env.ZIMMO_CORE_CMD ?? path.join(PROJECT, "target/debug/zimmod"));
 	const child = spawn(command, ["--example"], { env: { ...process.env, ZIMMO_INSTALL: process.env.ZIMMO_INSTALL ?? PROJECT, ZIMMO_ROOT: root, ZIMMO_PORT: String(port), ZIMMO_NO_WORKERS: "1", ZIMMO_CALLS_PER_SECOND: "10000", ...env }, stdio: ["ignore", "pipe", "pipe"] });
 	let log = "";
 	child.stdout.on("data", (d) => (log += d));

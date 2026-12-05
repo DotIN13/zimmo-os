@@ -6,8 +6,9 @@
 //!                     desktop: the apps of the spec and two sticky notes
 //!   zimmod --example  the same account on the example desktop (a trip plan, two more agents, two small
 //!                     apps): the fixture the checks drive, and no part of what a person is given
-//!   zimmod --relay    start as a web Core (spec §8.2): it holds shared documents and passes their
+//!   zimmod --relay    start as a small web Core (spec §8.2): it holds shared documents and passes their
 //!                     updates between the Cores that share them. Its own files are its service account's.
+//!                     Zimmo Cloud, with accounts and sync, is the program zimmo-cloud (spec §11.7).
 //!
 //!   ZIMMO_INSTALL     the install tree: shell/ and system/ (default: found beside the program)
 //!   ZIMMO_HOST        the address to listen on (default 127.0.0.1)
@@ -48,6 +49,9 @@ async fn main() {
 	if relay {
 		// SAFETY: set before any other thread of this program exists
 		unsafe { std::env::set_var("ZIMMO_RELAY", "1") };
+	}
+	if zimmo_core::HAS_CLOUD {
+		eprintln!("Note: this zimmod was built together with zimmo-cloud and carries the cloud's code (it does not act as a cloud). Build it alone: cargo build -p zimmod");
 	}
 	let install = install();
 	let root = std::env::var("ZIMMO_ROOT").map(PathBuf::from).unwrap_or_else(|_| if demo { install.join(".demo-root") } else { PathBuf::from(std::env::var("HOME").unwrap_or_default()).join("Zimmo") });

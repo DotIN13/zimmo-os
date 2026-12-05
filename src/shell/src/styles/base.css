@@ -9,6 +9,14 @@
 }
 
 :root {
+	/* controls on glass and in sheets: fields, the wells that hold rows, a segment that is on,
+	   a row under the pointer, a switch that is off. Smoke glass gives its own (glass.css). */
+	--field: #ffffffb3;
+	--field-line: #00000014;
+	--well: #ffffffb3;
+	--on: #fff;
+	--hover: #ffffff80;
+	--switch-off: #e5e5ea;
 	--ink: #1d1d1f;
 	--soft: #3a3a3c;
 	--muted: #8e8e93;

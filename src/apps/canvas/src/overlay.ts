@@ -19,12 +19,16 @@ export interface Overlay {
 	slot: [number, number, number, number] | null;
 	labels: Array<{ key: string; x: number; y: number; w: number; text: string; selected: boolean; component: boolean }>;
 	pen: unknown;
+	/** With Option held: distances from the selection, each a line and its length. */
+	measure?: Array<{ a: Point; b: Point; label: string }>;
+	/** A path whose points are being edited: its outline, its points, the chosen one's handles. */
+	points: { key: string; d: string; anchors: Array<{ at: Point; seg: number; on: boolean }>; handles: Array<[Point, Point]> } | null;
 }
 
 const ACCENT = "#0a84ff";
 const COMPONENT = "#a45cf6";
 
-export function drawOverlay(ctx: CanvasRenderingContext2D, o: Overlay, v: View, dark: boolean) {
+export function drawOverlay(ctx: CanvasRenderingContext2D, o: Overlay, v: View, dark: boolean, pixelGrid = true) {
 	ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
 	ctx.clearRect(0, 0, v.width, v.height);
 	const on = ([x, y]: Point): Point => [x * v.zoom + v.x, y * v.zoom + v.y];
@@ -34,6 +38,28 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, o: Overlay, v: View, 
 		ctx.closePath();
 	};
 	ctx.lineJoin = "round";
+
+	// the pixel grid, from 800%: a line between every two pixels of the drawing
+	if (pixelGrid && v.zoom >= 8) {
+		ctx.save();
+		ctx.strokeStyle = dark ? "#ffffff14" : "#0000000f";
+		ctx.lineWidth = 1;
+		ctx.beginPath();
+		const [x0, y0] = [Math.floor(-v.x / v.zoom), Math.floor(-v.y / v.zoom)];
+		const [x1, y1] = [x0 + Math.ceil(v.width / v.zoom) + 1, y0 + Math.ceil(v.height / v.zoom) + 1];
+		for (let x = x0; x <= x1; x++) {
+			const sx = Math.round(x * v.zoom + v.x) + 0.5;
+			ctx.moveTo(sx, 0);
+			ctx.lineTo(sx, v.height);
+		}
+		for (let y = y0; y <= y1; y++) {
+			const sy = Math.round(y * v.zoom + v.y) + 0.5;
+			ctx.moveTo(0, sy);
+			ctx.lineTo(v.width, sy);
+		}
+		ctx.stroke();
+		ctx.restore();
+	}
 
 	// the names of frames, above their top left corner
 	ctx.font = "500 11px Inter, system-ui, sans-serif";
@@ -166,5 +192,63 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, o: Overlay, v: View, 
 			ctx.fill();
 			ctx.stroke();
 		}
+	}
+	// a path being edited: its outline, its handles, then its points on top
+	if (o.points) {
+		ctx.save();
+		ctx.translate(v.x, v.y);
+		ctx.scale(v.zoom, v.zoom);
+		ctx.strokeStyle = ACCENT;
+		ctx.lineWidth = 1 / v.zoom;
+		ctx.stroke(new Path2D(o.points.d));
+		ctx.restore();
+		ctx.lineWidth = 1;
+		for (const [a, h] of o.points.handles) {
+			const [ax, ay] = on(a);
+			const [hx, hy] = on(h);
+			ctx.beginPath();
+			ctx.moveTo(ax, ay);
+			ctx.lineTo(hx, hy);
+			ctx.strokeStyle = ACCENT;
+			ctx.stroke();
+			ctx.beginPath();
+			ctx.arc(hx, hy, 3.5, 0, Math.PI * 2);
+			ctx.fillStyle = "#fff";
+			ctx.fill();
+			ctx.stroke();
+		}
+		for (const p of o.points.anchors) {
+			const [x, y] = on(p.at);
+			ctx.beginPath();
+			ctx.rect(x - 4, y - 4, 8, 8);
+			ctx.fillStyle = p.on ? ACCENT : "#fff";
+			ctx.fill();
+			ctx.strokeStyle = ACCENT;
+			ctx.lineWidth = 1.5;
+			ctx.stroke();
+		}
+	}
+	// distances, with Option held, in pen.dev's red
+	for (const m of o.measure ?? []) {
+		const [ax, ay] = on(m.a);
+		const [bx, by] = on(m.b);
+		ctx.strokeStyle = "#F24518";
+		ctx.lineWidth = 1;
+		ctx.beginPath();
+		ctx.moveTo(ax, ay);
+		ctx.lineTo(bx, by);
+		ctx.stroke();
+		ctx.font = "600 11px Inter, system-ui, sans-serif";
+		const w = ctx.measureText(m.label).width + 8;
+		const [mx, my] = [(ax + bx) / 2, (ay + by) / 2];
+		ctx.fillStyle = "#F24518";
+		ctx.beginPath();
+		ctx.roundRect(mx - w / 2, my - 9, w, 18, 4);
+		ctx.fill();
+		ctx.fillStyle = "#fff";
+		ctx.textAlign = "center";
+		ctx.textBaseline = "middle";
+		ctx.fillText(m.label, mx, my + 0.5);
+		ctx.textAlign = "start";
 	}
 }

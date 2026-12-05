@@ -136,6 +136,9 @@ export function openChat(id?: string) {
 	requestAnimationFrame(() => parts.list && (parts.list.scrollTop = parts.list.scrollHeight));
 }
 
+/** The conversation shown or hidden, from the composer's own button. */
+export const toggleChat = () => (shown() ? closeChat() : openChat());
+
 export function closeChat() {
 	if (!shown()) return;
 	setShown(false);

@@ -42,6 +42,7 @@
 //
 //   and for any app, on its own window and file:
 //   write { base64 }, history, restore { version }     the window's own file
+//   layout { set? }                                    the app's side panel widths on this machine (panels.js); free
 //   saveBeside { name, base64 | text }                  a new file beside the window's own, under a free name;
 //                                                       refused when the browser says there was no click
 //   download { name, base64 | text }                    bytes the page made, to the computer; the same
@@ -65,6 +66,13 @@
 //                                                       (which of them sync here), sync (one round now), or page
 //                                                       (opens the account page in a new tab). Each change from
 //                                                       the focused window with a real click.
+//
+//   computer.choose { pick?, multiple?, title?, lead?, button?, start? }
+//                                                       the shell's chooser over the computer ZimmoOS runs on
+//                                                       (ui/ComputerChooser.tsx): answers { paths } as the person
+//                                                       chose them, or { paths: null } when they cancel. From the
+//                                                       focused window with a real click. Only paths come back;
+//                                                       reading them is the agents' sandbox's business, not the app's.
 //
 //   and for any app, about the keys its own manifest asks for (secret:<name>):
 //   secrets                                             [{ name, there, open }]: whether each can be used now
@@ -110,6 +118,8 @@ export interface HostContext {
 		openCloud: () => Promise<unknown>;
 		/** the person's keys to other services, through their door: the store without its values */
 		keys: (body?: Record<string, unknown>) => Promise<{ there?: boolean; open?: boolean; keys?: { name: string }[] }>;
+		/** the chooser over the computer's own folders and files; null when the person cancels */
+		chooseOnComputer: (opts: { pick?: "folder" | "file" | "any"; multiple?: boolean; title?: string; lead?: string; button?: string; start?: string }) => Promise<string[] | null>;
 		window: () => unknown;
 		view: { get: () => unknown; set: (value: unknown) => void };
 		/** the same, kept for the window's app rather than its file */
@@ -387,6 +397,29 @@ export async function hostCall(ctx: HostContext, method: string, given: Args | n
 			if (args.blob.size > 100_000_000) throw fail("too_large", "A file is at most 100 MB");
 			return ctx.shell.keep(ctx.file, args.blob);
 		}
+		case "layout": {
+			// how wide the person made this app's side panels (system/lib/panels.js): a view setting of this
+			// machine, kept by the shell for the app, never in a file
+			const KEY = "zimmo.panels";
+			let all: Record<string, Record<string, number>> = {};
+			try {
+				all = JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {};
+			} catch {}
+			const app = String(ctx.appId ?? "");
+			const mine = { ...(all[app] ?? {}) };
+			if (args.set && typeof args.set === "object") {
+				for (const [id, width] of Object.entries(args.set as Record<string, unknown>).slice(0, 20)) {
+					if (!/^[\w-]{1,40}$/.test(id)) continue;
+					if (typeof width === "number" && width >= 80 && width <= 2000) mine[id] = Math.round(width);
+					else delete mine[id];
+				}
+				all[app] = mine;
+				try {
+					localStorage.setItem(KEY, JSON.stringify(all));
+				} catch {}
+			}
+			return { panels: mine };
+		}
 		case "history":
 			return ctx.call("file_history", { path: ctx.file });
 		case "restore":
@@ -446,6 +479,15 @@ export async function hostCall(ctx: HostContext, method: string, given: Args | n
 			for (const key of ["do", "url", "email", "password", "local", "invite", "name", "folders"]) if (args[key] !== undefined) body[key] = args[key];
 			if (!["set", "signin", "signout", "rename", "check", "folders", "sync"].includes(String(body.do))) throw fail("invalid_state", "That is not something done to your account");
 			return ctx.shell.cloud(body);
+		}
+		case "computer.choose": {
+			if (!appHolds(ctx, "shell.customize")) throw fail("no_capability", `${who} may not look at this computer's folders`);
+			if (!ctx.focused) throw fail("needs_person", "Folders of the computer are chosen from the window you are in");
+			clicked("Choosing on this computer");
+			const pick = ["folder", "file", "any"].includes(String(args.pick)) ? (args.pick as "folder" | "file" | "any") : "folder";
+			const words = (v: unknown, most: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, most) : undefined);
+			const paths = await ctx.shell.chooseOnComputer({ pick, multiple: args.multiple === true, title: words(args.title, 80), lead: words(args.lead, 200), button: words(args.button, 20), start: words(args.start, 1000) });
+			return { paths };
 		}
 		case "secrets": {
 			// only the names this app's own manifest asks for, and only whether each is there: never

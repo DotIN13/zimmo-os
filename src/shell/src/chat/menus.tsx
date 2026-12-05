@@ -10,7 +10,7 @@ import { Avatar, Icon } from "../ui/kit.tsx";
 import { closePopover } from "../ui/popover.tsx";
 import { BUSY, stateWords } from "./conversations.ts";
 import { agentSheet } from "./AgentSheet.tsx";
-import { EFFORTS, MODES, agent, agents, effortWord, fail, modelsFor, parts, pick, sheets, update, type EffortChoice } from "./talk.ts";
+import { EFFORTS, MODES, agent, agents, effortWord, fail, modelsFor, openChat, parts, pick, sheets, update, type EffortChoice } from "./talk.ts";
 
 export function WhoMenu() {
 	return (
@@ -25,6 +25,8 @@ export function WhoMenu() {
 						onClick={() => {
 							closePopover();
 							pick(a().id);
+							// turning to an agent shows what was said with it
+							openChat(a().id);
 							parts.input?.focus();
 						}}
 					>

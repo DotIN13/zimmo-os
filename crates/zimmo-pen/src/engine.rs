@@ -184,6 +184,10 @@ pub struct Engine {
 	/// its children are picked directly.
 	pub scope: Option<String>,
 	pub hover: Option<String>,
+	/// Option is held: the overlay measures from the selection to what is under the pointer.
+	pub alt: bool,
+	/// Comments show as pins (the person can hide them).
+	pub comments: bool,
 	pub tool: Tool,
 	pub(crate) gesture: Gesture,
 	pub(crate) guides: Vec<Guide>,
@@ -194,6 +198,8 @@ pub struct Engine {
 	/// The text the person is typing in.
 	pub editing: Option<String>,
 	pub(crate) pen: Option<crate::tools::PenDraft>,
+	/// A path whose points are being edited (points.rs).
+	pub points: Option<crate::points::PointEdit>,
 	pub(crate) last_pointer: (f64, f64),
 
 	chunks: HashMap<NodeId, (u64, Vec<f32>)>,
@@ -230,6 +236,8 @@ impl Engine {
 			selection: Vec::new(),
 			scope: None,
 			hover: None,
+			alt: false,
+			comments: true,
 			tool: Tool::Select,
 			gesture: Gesture::None,
 			guides: Vec::new(),
@@ -238,6 +246,7 @@ impl Engine {
 			lift: None,
 			editing: None,
 			pen: None,
+			points: None,
 			last_pointer: (0.0, 0.0),
 			chunks: HashMap::new(),
 			versions: Versions::default(),
@@ -777,13 +786,13 @@ impl Engine {
 				_ => Vec::new(),
 			};
 			let mute = if mute_root == Some(handle) { self.editing.as_ref().and_then(|k| root.index.get(k).copied()) } else { None };
-			let chunk = Painter { doc: &self.doc, vars: &self.scene.vars, dark: self.scene.dark, strings: &mut self.strings, skip: &skip, mute, offset: (0.0, 0.0) }.root(root);
+			let chunk = Painter { doc: &self.doc, vars: &self.scene.vars, dark: self.scene.dark, strings: &mut self.strings, skip: &skip, mute, offset: (0.0, 0.0), comments: self.comments }.root(root);
 			out.extend_from_slice(&chunk);
 			if special {
 				self.chunks.remove(&handle);
 				if let Some(lift) = &self.lift {
 					for &i in &skip {
-						let mut p = Painter { doc: &self.doc, vars: &self.scene.vars, dark: self.scene.dark, strings: &mut self.strings, skip: &[], mute: None, offset: (lift.dx, lift.dy) };
+						let mut p = Painter { doc: &self.doc, vars: &self.scene.vars, dark: self.scene.dark, strings: &mut self.strings, skip: &[], mute: None, offset: (lift.dx, lift.dy), comments: self.comments };
 						lifted.extend(p.subtree(root, i));
 					}
 				}
@@ -807,7 +816,7 @@ impl Engine {
 		for key in &keys {
 			let Some((root, i)) = self.scene.locate(&self.doc, key) else { continue };
 			let from = out.len();
-			let mut p = Painter { doc: &self.doc, vars: &self.scene.vars, dark: self.scene.dark, strings: &mut self.strings, skip: &[], mute: None, offset: (0.0, 0.0) };
+			let mut p = Painter { doc: &self.doc, vars: &self.scene.vars, dark: self.scene.dark, strings: &mut self.strings, skip: &[], mute: None, offset: (0.0, 0.0), comments: self.comments };
 			out.extend(p.subtree(root, i));
 			if out.len() >= from + 6 {
 				// a frame is pictured as its own box, anything else with its shadows and strokes

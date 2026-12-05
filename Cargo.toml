@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["trials/crdt", "crates/zimmo-doc", "crates/zimmo-pen", "crates/zimmo-core", "crates/zimmod", "crates/zimmo-doc-wasm", "crates/zimmo-mcp", "src-tauri"]
+members = ["trials/crdt", "crates/zimmo-doc", "crates/zimmo-protocol", "crates/zimmo-seal", "crates/zimmo-pen", "crates/zimmo-core", "crates/zimmod", "crates/zimmo-cloud", "crates/zimmo-doc-wasm", "crates/zimmo-mcp", "src-tauri"]
 
 [workspace.package]
 edition = "2024"

@@ -73,7 +73,7 @@ fn refusal(body: &Value) -> ZError {
 /// What is sent in place of the password, made off the Core's lock: it takes a moment by design.
 async fn derived(password: &str, email: &str) -> ZResult<String> {
 	let (password, email) = (password.to_string(), email.to_string());
-	tokio::task::spawn_blocking(move || crate::cloud::derive(&password, &email)).await.map_err(ZError::internal)
+	tokio::task::spawn_blocking(move || zimmo_protocol::derive(&password, &email)).await.map_err(ZError::internal)
 }
 
 impl Inner {
@@ -237,7 +237,7 @@ pub async fn set_url(core: &Arc<Core>, url: &str) -> ZResult<Value> {
 /// this ZimmoOS opens with the account's password from then on, so that there is one.
 pub async fn sign_in(core: &Arc<Core>, email: &str, password: &str, local: Option<&str>, invite: Option<&str>, screen: Option<&str>) -> ZResult<Value> {
 	let email = email.trim().to_lowercase();
-	if !crate::cloud::email_ok(&email) {
+	if !zimmo_protocol::email_ok(&email) {
 		return Err(ZError::invalid("Type the email of your account"));
 	}
 	if core.with(|inner| inner.link_url()).is_none() {

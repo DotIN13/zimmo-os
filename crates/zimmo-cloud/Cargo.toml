@@ -1,0 +1,15 @@
+[package]
+name = "zimmo-cloud"
+description = "Zimmo Cloud as a program: accounts, homes, sync and sharing for many ZimmoOS, and no agents (spec §8.5, §8.6, §11.7)."
+edition.workspace = true
+version.workspace = true
+publish = false
+license.workspace = true
+
+[[bin]]
+name = "zimmo-cloud"
+path = "src/main.rs"
+
+[dependencies]
+zimmo-core = { path = "../zimmo-core", default-features = false, features = ["cloud"] }
+tokio = { version = "1", features = ["full"] }

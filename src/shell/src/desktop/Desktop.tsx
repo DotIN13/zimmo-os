@@ -27,7 +27,7 @@ import { announce } from "../ui/kit.tsx";
 import { SheetHost } from "../ui/sheet.tsx";
 import { closeWindow, fail, focus, open, shortcutSheet, undone } from "./actions.tsx";
 import { creditWindow, reloadWindow, watchDesk } from "./desk.ts";
-import { Dock } from "./Dock.tsx";
+import { Dock, edgeLeft, edgeReached } from "./Dock.tsx";
 import { Icons, loadIcons } from "./Icons.tsx";
 import { followLook } from "./look.ts";
 import { followSettings } from "./settings.ts";
@@ -203,8 +203,8 @@ export function Desktop(props: { lock: () => void }) {
 				<Composer />
 				<Dock />
 				{/* where the pointer finds the dock and the composer again while a window fills the desktop */}
-				<div class="full-edge bottom" aria-hidden="true" />
-				<div class="full-edge side" aria-hidden="true" />
+				<div class="full-edge bottom" aria-hidden="true" onPointerEnter={edgeReached} onPointerLeave={edgeLeft} onDragEnter={edgeReached} onDragLeave={edgeLeft} onDrop={edgeLeft} />
+				<div class="full-edge side" aria-hidden="true" onPointerEnter={edgeReached} onPointerLeave={edgeLeft} onDragEnter={edgeReached} onDragLeave={edgeLeft} onDrop={edgeLeft} />
 				<Banners />
 				<NotificationCenter />
 				<div class="layer" style={{ "z-index": 58 }}>

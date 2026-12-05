@@ -23,14 +23,16 @@ use std::sync::{Arc, LazyLock};
 
 mod agent;
 mod files;
+#[cfg(feature = "desktop")]
 mod keys;
 mod notify;
 mod session;
+#[cfg(feature = "desktop")]
 mod share;
 pub mod skills;
 mod work;
 
-pub const PROTOCOL: &str = "zimmo/1.0";
+pub use zimmo_protocol::PROTOCOL;
 
 /// What a call carries besides its input.
 #[derive(Debug, Clone, Default)]
@@ -133,8 +135,10 @@ pub static TOOLS: LazyLock<IndexMap<String, Tool>> = LazyLock::new(|| {
 	files::bind(&mut registry);
 	work::bind(&mut registry);
 	notify::bind(&mut registry);
+	#[cfg(feature = "desktop")]
 	share::bind(&mut registry);
 	agent::bind(&mut registry);
+	#[cfg(feature = "desktop")]
 	keys::bind(&mut registry);
 	skills::bind(&mut registry);
 	crate::desk::bind(&mut registry);
@@ -390,6 +394,7 @@ mod tests {
 	/// The contract and this Core's code name the same tools: what is still unbound is listed here,
 	/// and the list only ever shrinks.
 	#[test]
+	#[cfg(feature = "desktop")]
 	fn every_tool_of_the_contract_is_bound_or_named_as_missing() {
 		let missing: Vec<&str> = TOOLS.values().filter(|t| t.later.is_none() && matches!(t.run, Run::Missing)).map(|t| t.name.as_str()).collect();
 		let expected: Vec<&str> = include_str!("missing.txt").lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).collect();

@@ -6,7 +6,7 @@
 		<link rel="stylesheet" href="@lib/frame.css" vite-ignore />
 	</head>
 	<body data-tool="read">
-		<nav id="side" class="z-sidebar" aria-label="Sidebar">
+		<nav id="side" class="z-sidebar" aria-label="Sidebar" data-z-resize="right" data-z-min="140" data-z-max="380">
 			<!-- the top of the sidebar, around the window's buttons, is a part the window is dragged by -->
 			<div class="z-grab" data-z-drag></div>
 			<div class="tabs" role="tablist" aria-label="What the sidebar shows">
@@ -40,6 +40,7 @@
 		<div id="pops"></div>
 		<script src="@lib/zimmo.js" vite-ignore></script>
 		<script src="@lib/regions.js" vite-ignore></script>
+		<script src="@lib/panels.js" vite-ignore></script>
 		<script type="module" src="./src/main.ts"></script>
 	</body>
 </html>

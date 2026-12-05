@@ -70,12 +70,16 @@ pub async fn serve(core: Arc<Core>, host: &str, port: u16, allow_hosts: Vec<Stri
 	core.run_jobs();
 	crate::agents::start(&core).await;
 	crate::shares::start(&core);
-	crate::cloud::link::start(&core);
-	crate::cloud::sync::start(&core);
+	#[cfg(feature = "desktop")]
+	{
+		crate::cloud::link::start(&core);
+		crate::cloud::sync::start(&core);
+	}
 	core.with(|inner| {
 		if inner.relay_on() {
 			inner.guest_tidy();
 			// what was deleted from a home long ago leaves the cloud's Trash for good (cloud/home.rs)
+			#[cfg(feature = "cloud")]
 			inner.home_sweep();
 		}
 	});
@@ -194,6 +198,7 @@ fn gzip(bytes: &[u8]) -> Option<Vec<u8>> {
 /// to a browser that takes it.
 /// A file of the cloud's own pages (cloud/doors.rs): one named after its content is kept by the
 /// browser for good, the page itself is asked for again each time.
+#[cfg(feature = "cloud")]
 pub(crate) async fn page_out(file: &Path, forever: bool, asked: &HeaderMap, extra: &[(&str, String)]) -> Response {
 	file_out(file, if forever { Keep::Forever } else { Keep::Check }, asked, extra).await
 }
@@ -306,7 +311,7 @@ async fn handle(State(server): State<Arc<Server>>, ConnectInfo(remote): ConnectI
 		frame(&server, &parts, body).await
 	} else if path == "/cloud" || path.starts_with("/cloud/") {
 		// Zimmo Cloud's accounts and their pages (cloud/doors.rs), on a Core run as the cloud
-		Ok(crate::cloud::doors::route(&server.core, &path, &parts, page_host, remote, body).await)
+		Ok(cloud_doors(&server, &path, &parts, page_host, remote, body).await)
 	} else if path == "/" && server.core.with(|inner| inner.relay_on()) {
 		// nobody logs in to a cloud's own desktop: its front door is its accounts' pages
 		Ok(Response::builder().status(302).header("location", "/cloud/").body(Body::empty()).expect("a response"))
@@ -613,25 +618,32 @@ async fn api(server: &Arc<Server>, route: &str, parts: &axum::http::request::Par
 				}
 				Ok(())
 			})?;
-			if let Some(cloud) = body.opt_s("cloud").filter(|c| !c.trim().is_empty()) {
-				crate::cloud::link::set_url(core, cloud).await?;
+			#[cfg(feature = "desktop")]
+			{
+				if let Some(cloud) = body.opt_s("cloud").filter(|c| !c.trim().is_empty()) {
+					crate::cloud::link::set_url(core, cloud).await?;
+				}
+				if let Some(invite) = body.opt_s("invite").filter(|i| !i.trim().is_empty()) {
+					core.with(|inner| inner.cloud_link.set_invite(invite));
+				}
+				// registered at once when the cloud is in reach; first run does not wait long for one that is not
+				let _ = tokio::time::timeout(std::time::Duration::from_secs(8), crate::cloud::link::offer(core, body.s("password"))).await;
 			}
-			if let Some(invite) = body.opt_s("invite").filter(|i| !i.trim().is_empty()) {
-				core.with(|inner| inner.cloud_link.set_invite(invite));
-			}
-			// registered at once when the cloud is in reach; first run does not wait long for one that is not
-			let _ = tokio::time::timeout(std::time::Duration::from_secs(8), crate::cloud::link::offer(core, body.s("password"))).await;
 			return login(server, body.s("password"), body.opt_s("device"));
 		}
 		("login", true) => {
 			let body = json_body(body).await?;
 			let done = login(server, body.s("password"), body.opt_s("device"))?;
 			// the password is in hand: an account that waits to be registered with the cloud is tried now
-			let (core, password) = (core.clone(), body.s("password").to_string());
-			tokio::spawn(async move { crate::cloud::link::offer(&core, &password).await });
+			#[cfg(feature = "desktop")]
+			{
+				let (core, password) = (core.clone(), body.s("password").to_string());
+				tokio::spawn(async move { crate::cloud::link::offer(&core, &password).await });
+			}
 			return Ok(done);
 		}
 		// Before there is an account: is the cloud this ZimmoOS is set to there? For first run to say.
+		#[cfg(feature = "desktop")]
 		("cloud", false) if person.is_none() => {
 			if core.with(|inner| inner.sessions.person().is_some()) {
 				return Ok(refuse(401, "no_key", "Log in first"));
@@ -674,6 +686,7 @@ async fn api(server: &Arc<Server>, route: &str, parts: &axum::http::request::Par
 				if password.s("next").chars().count() < 4 {
 					return Err(ZError::invalid("The password needs at least 4 characters"));
 				}
+				#[cfg(feature = "desktop")]
 				crate::cloud::link::change_password(core, password.s("current"), password.s("next")).await?;
 			}
 			let shown = core.with(|inner| inner.sessions_update_person(&body, person.token.as_deref()))?;
@@ -753,6 +766,26 @@ async fn api(server: &Arc<Server>, route: &str, parts: &axum::http::request::Par
 			})?;
 			Ok(send(200, json!({ "ok": ok })))
 		}
+		#[cfg(feature = "desktop")]
+		("dirs", _) => {
+			// The computer's own folders, as the person chooses one (machine.rs), at /api/dirs: their door, never a
+			// tool's, so no agent browses the computer through it.
+			if post {
+				let body = json_body(body).await?;
+				return match body.s("do") {
+					"folder" => Ok(send(200, crate::machine::make_folder(body.s("in"), body.s("name"))?)),
+					other => Err(ZError::invalid(format!("The dirs door does not know \"{}\"", crate::util::clip(other, 20)))),
+				};
+			}
+			if query(uri, "places").is_some() {
+				return Ok(send(200, crate::machine::places()));
+			}
+			let path = query(uri, "path").unwrap_or_else(|| "~".into());
+			let files = query(uri, "files").is_some_and(|f| f != "0");
+			let hidden = query(uri, "hidden").is_some_and(|f| f != "0");
+			Ok(send(200, crate::machine::list(&path, files, hidden)?))
+		}
+		#[cfg(feature = "desktop")]
 		("keys", _) => {
 			// The person's keys to other services (vault.rs). A door of its own and not a tool, so
 			// that neither a key nor the password that opens the store is ever written to the call
@@ -782,6 +815,7 @@ async fn api(server: &Arc<Server>, route: &str, parts: &axum::http::request::Par
 			}
 			Ok(send(200, core.with(|inner| inner.vault_state())))
 		}
+		#[cfg(feature = "desktop")]
 		("cloud", _) => {
 			// This ZimmoOS's account with Zimmo Cloud (cloud/link.rs). The person's own door: a
 			// password passes through it, which is never a tool's input.
@@ -906,6 +940,12 @@ where
 
 /// A frame's socket out: /frame/<window>.<token>/@ws/[key:<name>/]<address> (net/socket.rs).
 /// The Core opens the line for the page and passes what is said on, both ways, as it is.
+#[cfg(not(feature = "desktop"))]
+async fn frame_socket(_server: Arc<Server>, _parts: axum::http::request::Parts) -> Response {
+	refuse(403, "no_capability", "A page on a web Core has no network")
+}
+
+#[cfg(feature = "desktop")]
 async fn frame_socket(server: Arc<Server>, mut parts: axum::http::request::Parts) -> Response {
 	use axum::extract::FromRequestParts;
 	let path = parts.uri.path().to_string();
@@ -928,6 +968,7 @@ async fn frame_socket(server: Arc<Server>, mut parts: axum::http::request::Parts
 /// One open line between a page and a service. A line that cannot be opened is closed at once
 /// with the reason in the closing words, which is all a page is told of a socket that failed:
 /// 4401 the person is asked first, 4403 not allowed, 4404 the service did not answer.
+#[cfg(feature = "desktop")]
 async fn frame_line(server: Arc<Server>, w: Value, address: String, key: Option<String>, mut page: axum::extract::ws::WebSocket) {
 	use axum::extract::ws::{CloseFrame, Message as ToPage};
 	use futures::SinkExt;
@@ -1030,6 +1071,12 @@ async fn frame(server: &Arc<Server>, parts: &axum::http::request::Parts, body: B
 	let method = parts.method.as_str();
 	let with_query = |rest: &str| format!("{rest}{}", parts.uri.query().map(|q| format!("?{q}")).unwrap_or_default());
 	let sent = if matches!(method, "GET" | "HEAD") { None } else { Some(raw(body, 20_000_000).await?.to_vec()) };
+	#[cfg(not(feature = "desktop"))]
+	if rel.starts_with("@net/") || rel.starts_with("backend/") {
+		let _ = (with_query, sent);
+		return Ok(send_with(403, json!({ "error": { "code": "no_capability", "message": "A page on a web Core has no network and no backend" } }), &open));
+	}
+	#[cfg(feature = "desktop")]
 	if let Some(url) = rel.strip_prefix("@net/") {
 		let asked: Vec<(String, String)> = parts.headers.iter().filter_map(|(k, v)| Some((k.to_string(), v.to_str().ok()?.to_string()))).collect();
 		return Ok(match crate::net::request(core, &w, method, &with_query(url), &asked, sent).await {
@@ -1047,6 +1094,7 @@ async fn frame(server: &Arc<Server>, parts: &axum::http::request::Parts, body: B
 			Err(err) => send_with(if err.code == "not_found" { 502 } else { 403 }, json!({ "error": err.to_value() }), &open),
 		});
 	}
+	#[cfg(feature = "desktop")]
 	if let Some(rest) = rel.strip_prefix("backend/") {
 		// the app's own backend, started when first asked (spec §3.5)
 		return Ok(match crate::backends::route(core, &w, &with_query(rest), method, sent).await {
@@ -1169,4 +1217,19 @@ async fn statics(server: &Arc<Server>, path: &str, headers: &HeaderMap) -> Respo
 	let csp: Vec<(&str, String)> = if prefix == "/shell/" && rel.ends_with(".html") { vec![("content-security-policy", "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src 'self'; connect-src 'self'".into())] } else { vec![] };
 	// the shell's built files are named after their content: a browser never asks for one twice
 	file_out(&file, if rel.starts_with("/shell/assets/") { Keep::Forever } else { Keep::Check }, headers, &csp).await
+}
+
+/// Zimmo Cloud's accounts and their pages (cloud/doors.rs), on a program built as the cloud.
+#[cfg(feature = "cloud")]
+async fn cloud_doors(server: &Arc<Server>, path: &str, parts: &axum::http::request::Parts, page_host: &str, remote: SocketAddr, body: Body) -> Response {
+	if !crate::is_cloud() {
+		return refuse(404, "not_found", "This is a ZimmoOS, not a Zimmo Cloud");
+	}
+	crate::cloud::doors::route(&server.core, path, parts, page_host, remote, body).await
+}
+
+/// A desktop has no accounts of its own to serve.
+#[cfg(not(feature = "cloud"))]
+async fn cloud_doors(_server: &Arc<Server>, _path: &str, _parts: &axum::http::request::Parts, _page_host: &str, _remote: SocketAddr, _body: Body) -> Response {
+	refuse(404, "not_found", "This is a ZimmoOS, not a Zimmo Cloud")
 }

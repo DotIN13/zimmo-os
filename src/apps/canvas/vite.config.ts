@@ -8,7 +8,7 @@ const served = (): Plugin => ({
 	name: "zimmo-served",
 	transformIndexHtml: {
 		order: "post",
-		handler: (html) => html.replace("</title>", '</title>\n\t\t<link rel="stylesheet" href="@lib/frame.css" />\n\t\t<script src="@lib/zimmo.js"></script>\n\t\t<script src="@lib/regions.js"></script>'),
+		handler: (html) => html.replace("</title>", '</title>\n\t\t<link rel="stylesheet" href="@lib/frame.css" />\n\t\t<script src="@lib/zimmo.js"></script>\n\t\t<script src="@lib/regions.js"></script>\n\t\t<script src="@lib/panels.js"></script>'),
 	},
 });
 

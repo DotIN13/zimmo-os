@@ -120,6 +120,9 @@ fn window_get(core: Arc<Core>, actor: Option<Actor>, args: Value, ctx: Ctx) -> W
 			}
 			if wants("actions") {
 				set(&mut out, "actions", app.as_ref().map(|a| a.actions.clone()).unwrap_or(json!({})));
+				if let Some(skills) = app.as_ref().map(|a| crate::tools::skills::names_of_app(a)).filter(|s| !s.is_empty()) {
+					set(&mut out, "skills", json!(skills));
+				}
 			}
 			if wants("network") {
 				let requests = inner.net_log(&window);

@@ -163,10 +163,49 @@ select:focus-visible {
 .line > input[type="text"] {
 	width: 220px;
 }
+/* fields and the button they go with share one line, and wrap only when it is full; a list of
+   like fields (suggestions) stacks */
 .fields {
-	display: grid;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
 	gap: 6px;
-	max-width: 340px;
+}
+.fields > input,
+#pane .fields > input[type="text"],
+#pane .fields > input[type="password"] {
+	flex: 1 1 150px;
+	min-width: 0;
+}
+.fields > select {
+	flex: 0 1 auto;
+	min-width: 120px;
+}
+.fields > .btn,
+.fields > button {
+	flex: none;
+}
+.fields.stack {
+	display: grid;
+	max-width: 420px;
+}
+/* a block's head: name and hint, with what is done to it on the right */
+.head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+}
+.head > .what {
+	flex: 1 1 auto;
+}
+.head .actions {
+	flex: none;
+	display: flex;
+	gap: 6px;
+}
+.block > .head:not(:last-child) {
+	margin-bottom: 10px;
 }
 .btn:disabled {
 	opacity: 0.5;
@@ -430,8 +469,14 @@ code {
 	#pane {
 		padding: 12px 12px 22px;
 	}
+	/* the words give way first: a control drops below them only when even a short line of words
+	   would not fit beside it */
 	.line {
 		flex-wrap: wrap;
+		row-gap: 8px;
+	}
+	.line > .what {
+		flex: 1 1 160px;
 	}
 }
 
@@ -456,6 +501,25 @@ code {
 	gap: 8px;
 }
 .key .fields {
-	margin-bottom: 4px;
+	margin-bottom: 2px;
+}
+
+/* the computer’s folders agents may use: a path, may they change it, remove; and a field to add one */
+#agent-folders .lockline .path {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--z-mono, ui-monospace, monospace);
+	font-size: 12px;
+}
+#agent-folders .add-folder {
+	display: flex;
+	gap: 8px;
+	margin-top: 8px;
+}
+#agent-folders .add-folder input {
+	flex: 1;
+	min-width: 0;
 }
 /*$vite$:1*/

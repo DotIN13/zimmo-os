@@ -8,7 +8,7 @@
 		<link rel="stylesheet" crossorigin href="./app.css">
 	</head>
 	<body>
-		<nav id="side" class="z-sidebar" aria-label="Sections">
+		<nav id="side" class="z-sidebar" aria-label="Sections" data-z-resize="right" data-z-min="170" data-z-max="360">
 			<label class="search"><input id="find" type="search" placeholder="Search" aria-label="Search the settings" spellcheck="false" autocomplete="off" /></label>
 			<div class="sections"></div>
 		</nav>
@@ -17,5 +17,6 @@
 		<div id="say" class="z-toast" role="status" aria-live="polite"></div>
 		<div id="pops"></div>
 		<script src="@lib/zimmo.js" ></script>
+		<script src="@lib/panels.js" ></script>
 	</body>
 </html>

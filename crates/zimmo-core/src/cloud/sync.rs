@@ -41,7 +41,7 @@
 use crate::can::Actor;
 use crate::core::{Core, Inner};
 use crate::error::{ZError, ZResult};
-use crate::shares::{b64, unb64};
+use crate::util::{b64, unb64};
 use crate::util::{clip, mtime_ms, now, random_bytes, sha256_hex, Rec};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
@@ -49,7 +49,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::Notify;
 
-use super::home::ROOTS;
+use zimmo_protocol::ROOTS;
 
 pub struct Sync {
 	pub kept: Value,
@@ -158,7 +158,7 @@ impl Inner {
 	}
 	fn csync_here(&self, rel: &str) -> bool {
 		let first = rel.split('/').next().unwrap_or("");
-		super::home::path_ok(rel) && self.csync_folders().iter().any(|f| f == first)
+		zimmo_protocol::path_ok(rel) && self.csync_folders().iter().any(|f| f == first)
 	}
 	fn csync_person(&mut self) -> ZResult<Actor> {
 		let who = self.sessions.person().map(|p| p.s("id").to_string()).ok_or_else(|| ZError::invalid("No account yet"))?;
@@ -305,7 +305,7 @@ impl Inner {
 				continue;
 			}
 			let known = known.filter(|k| !k.b("theirs"));
-			if !super::home::path_ok(&rel) {
+			if !zimmo_protocol::path_ok(&rel) {
 				continue;
 			}
 			// An id with no record here (a file put back from the Trash, a copy, a file that came from

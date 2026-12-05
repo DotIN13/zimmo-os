@@ -3,6 +3,9 @@
 //
 //   ZIMMO_CORE_CMD    the command line that starts the Core (default: the reference build,
 //                     `node <reference>/core/server.mjs`)
+//   ZIMMO_CLOUD_CMD   the command line that starts Zimmo Cloud, for a Core started with
+//                     ZIMMO_RELAY=1 (default: target/debug/zimmo-cloud; spec §11.7). `small: true`
+//                     starts the desktop program's own small relay instead.
 //   ZIMMO_CORE_CWD    where to run it (default: this project's root)
 //   ZIMMO_SUITE_INSTALL  the install tree a Core serves (default: this project's root)
 //   ZIMMO_SUITE_TMP   where the roots are made (default /tmp/zsuite)
@@ -29,6 +32,7 @@ export const PROJECT = path.resolve(path.dirname(fileURLToPath(import.meta.url))
 export const SCRATCH = path.resolve(process.env.ZIMMO_SUITE_TMP ?? "/tmp/zsuite");
 const INSTALL = path.resolve(process.env.ZIMMO_SUITE_INSTALL ?? PROJECT);
 const COMMAND = process.env.ZIMMO_CORE_CMD ?? JSON.stringify(path.join(PROJECT, "target/debug/zimmod"));
+const CLOUD_COMMAND = process.env.ZIMMO_CLOUD_CMD ?? JSON.stringify(path.join(PROJECT, "target/debug/zimmo-cloud"));
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -76,10 +80,12 @@ function install() {
 export class Core {
 	/**
 	 * Starts a Core on a fresh root and waits until it answers.
-	 * @param {{ env?: Record<string, string|null>, root?: string }} options  `env`: hooks for this Core (null takes one away)
+	 * @param {{ env?: Record<string, string|null>, root?: string, small?: boolean }} options  `env`: hooks for this Core (null takes one away);
+	 *   a Core with ZIMMO_RELAY=1 is Zimmo Cloud (zimmo-cloud), or with `small` the desktop's own small relay
 	 */
-	static async start({ env = {}, root } = {}) {
+	static async start({ env = {}, root, small = false } = {}) {
 		const core = new Core(root ?? scratch("root"), env);
+		core.small = small;
 		alive.add(core);
 		try {
 			await core.#up();
@@ -104,7 +110,8 @@ export class Core {
 	}
 
 	async #up() {
-		const [command, ...args] = words(COMMAND);
+		const cloud = this.env.ZIMMO_RELAY === "1" && !this.small && !process.env.ZIMMO_CORE_CMD?.includes("server.mjs");
+		const [command, ...args] = words(cloud ? CLOUD_COMMAND : COMMAND);
 		// only what the suite gives: a ZIMMO_ setting of whoever runs the suite never reaches the Core
 		const inherited = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("ZIMMO_")));
 		const given = { ZIMMO_ROOT: this.root, ZIMMO_PORT: "0", ZIMMO_INSTALL: install(), ZIMMO_NO_WORKERS: "1", ZIMMO_CALLS_PER_SECOND: "10000", ...this.env };

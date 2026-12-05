@@ -25,7 +25,7 @@ pub fn instructions(inner: &Inner) -> String {
 			format!("- {} ({}): opens {}; actions: {}", a.name, a.id, if opens.is_empty() { "nothing".to_string() } else { opens.join(", ") }, if actions.is_empty() { "none".to_string() } else { actions.join(", ") })
 		})
 		.collect();
-	let skills: Vec<String> = crate::tools::skills::all(&inner.install).iter().map(|s| format!("- {}: {}", s.name, s.description)).collect();
+	let skills: Vec<String> = crate::tools::skills::every(inner).iter().map(|s| match &s.app { Some((app, _)) => format!("- {} (from the app {app}): {}", s.name, s.description), None => format!("- {}: {}", s.name, s.description) }).collect();
 	format!(
 		"ZimmoOS is a desktop a person and agents share. Every window is an app whose state you can read and change with exact calls; the person uses the same windows by hand, and what they press comes back to you as events.
 
@@ -61,7 +61,7 @@ fn resources(inner: &mut Inner, actor: &Actor) -> Vec<Value> {
 		list.push(json!({ "uri": format!("zimmo://app/{}/actions", a.id), "name": format!("{} (actions)", a.name), "mimeType": "application/json" }));
 	}
 	// the skills (tools/skills.rs), for a client that reads resources rather than calling a tool
-	for s in crate::tools::skills::all(&inner.install) {
+	for s in crate::tools::skills::every(inner) {
 		list.push(json!({ "uri": format!("zimmo://skill/{}", s.name), "name": format!("Skill: {}", s.name), "description": s.description, "mimeType": "text/markdown" }));
 	}
 	list
@@ -71,7 +71,7 @@ async fn read_resource(core: &Arc<Core>, actor: &Actor, uri: &str) -> Result<Val
 	let rest = uri.strip_prefix("zimmo://").ok_or_else(|| ZError::not_found(format!("No resource {uri}")))?;
 	let (kind, rest) = rest.split_once('/').unwrap_or((rest, ""));
 	if kind == "skill" {
-		let skill = core.with(|inner| crate::tools::skills::one(&inner.install, rest)).ok_or_else(|| ZError::not_found(format!("No resource {uri}")))?;
+		let skill = core.with(|inner| crate::tools::skills::find(inner, rest)).ok_or_else(|| ZError::not_found(format!("No resource {uri}")))?;
 		return Ok(json!({ "contents": [{ "uri": uri, "mimeType": "text/markdown", "text": skill.text }] }));
 	}
 	let (name, args) = match kind {

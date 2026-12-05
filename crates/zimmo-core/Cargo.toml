@@ -8,6 +8,8 @@ license.workspace = true
 
 [dependencies]
 zimmo-doc = { path = "../zimmo-doc" }
+zimmo-protocol = { path = "../zimmo-protocol" }
+zimmo-seal = { path = "../zimmo-seal" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 indexmap = "2"
@@ -40,6 +42,11 @@ x25519-dalek = { version = "2", features = ["static_secrets"] }
 lopdf = { version = "0.47", default-features = false }
 
 [features]
-default = ["wasm-backends"]
+default = ["desktop", "wasm-backends"]
+# A person's ZimmoOS (zimmod, the native app): agents and their sidecar, backends, the egress
+# proxy, the key store, and the client side of Zimmo Cloud and of sharing (spec §11.7).
+desktop = []
+# Zimmo Cloud (zimmo-cloud): accounts, homes, the apps that sync, mail, the cloud's pages.
+cloud = []
 # App backends as WebAssembly (spec §3.5): wasmtime is large, so it can be left out.
-wasm-backends = ["dep:wasmtime", "dep:wasmtime-wasi"]
+wasm-backends = ["desktop", "dep:wasmtime", "dep:wasmtime-wasi"]

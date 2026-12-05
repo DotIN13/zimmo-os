@@ -37,25 +37,14 @@
 use crate::can::Actor;
 use crate::core::Inner;
 use crate::error::{ZError, ZResult};
-use crate::shares::{b64, unb64};
+use crate::util::{b64, unb64};
 use crate::util::{clip, now, random_bytes, Rec};
 use serde_json::{json, Value};
 
 /// The folders of a home that sync.
-pub const ROOTS: [&str; 3] = ["Desktop", "Documents", "Pictures"];
+pub use zimmo_protocol::{id_ok, path_ok, ROOTS};
 /// The most one answer about changes carries.
 const PAGE: usize = 400;
-
-/// A path inside a home, as an install names it: under a folder that syncs, with no step that
-/// leads elsewhere or is hidden.
-pub fn path_ok(rel: &str) -> bool {
-	let parts: Vec<&str> = rel.split('/').collect();
-	rel.len() <= 800 && parts.len() >= 2 && parts.len() <= 24 && ROOTS.contains(&parts[0]) && !rel.contains('\\') && parts.iter().all(|s| !s.is_empty() && *s != "." && *s != ".." && !s.starts_with('.') && s.len() <= 200 && !s.chars().any(char::is_control))
-}
-
-pub fn id_ok(id: &str) -> bool {
-	id.len() == 18 && id.starts_with("f_") && id[2..].bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
-}
 
 fn gone() -> ZError {
 	ZError::invalid("That file was deleted from your Zimmo Cloud").with("gone", json!(true))

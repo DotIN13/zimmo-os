@@ -7,7 +7,7 @@ is left.
 
 | Part | Where | What it does |
 |---|---|---|
-| The web Core | `zimmod --relay` (or `ZIMMO_RELAY=1`); `crates/zimmo-core/src/relay.rs` | The same Core program with the relay's doors on (`/relay/…`). It has a service account nobody logs in to. It keeps accounts, shares, roles, notes and who is there, and one document for each open share. |
+| The web Core | `zimmod --relay` (or `ZIMMO_RELAY=1`), the small relay in ZimmoOS; or `zimmo-cloud`, Zimmo Cloud (spec §11.7); `crates/zimmo-core/src/relay.rs` | Either program with the relay's doors on (`/relay/…`). It has a service account nobody logs in to. It keeps accounts, shares, roles, notes and who is there, and one document for each open share. |
 | A person's own Core | `shares.rs`, tools in `tools/share.rs` | Keeps the list of shares, one WebSocket line to the web Core, and the role guard on every change to a shared file. |
 | Guests in a browser | `guest.rs`; shell `core/guest.ts`, `desktop/Guest.tsx` | A share's link (`/s/<code>`) opens the shell on the web Core for that one file. |
 | Private shares | `sealed.rs` (cryptography), `blind.rs` (web Core), `private.rs` (a person's Core) | The web Core passes sealed updates on and cannot read them. |

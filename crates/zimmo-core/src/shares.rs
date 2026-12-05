@@ -20,7 +20,6 @@ use crate::db::Table;
 use crate::error::{ZError, ZResult};
 use crate::relay::rank;
 use crate::util::{now, Rec};
-use base64::Engine;
 use futures::{SinkExt, StreamExt};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -51,12 +50,7 @@ impl Shares {
 	}
 }
 
-pub(crate) fn b64(bytes: &[u8]) -> String {
-	base64::engine::general_purpose::STANDARD.encode(bytes)
-}
-pub(crate) fn unb64(text: &str) -> ZResult<Vec<u8>> {
-	base64::engine::general_purpose::STANDARD.decode(text.trim()).map_err(|_| ZError::invalid("That is not base64"))
-}
+pub(crate) use crate::util::{b64, unb64};
 
 /// The id a remote person's changes are credited to on this Core.
 pub fn person_id(account: &str) -> String {

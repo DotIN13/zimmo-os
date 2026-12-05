@@ -246,6 +246,38 @@ await withCore({ port: 4668, scratch: "/tmp/zsettings", env: { ZIMMO_NET_ALLOW_P
 			check("Undo takes the agent's change back", await held((s) => !s.composer.suggestions.includes("From Tidy")), JSON.stringify((await state()).composer) + " said: " + (await frame.locator("#say").textContent()) + " history: " + JSON.stringify((await one.call("file_history", { path: FILE })).history.slice(-2)));
 			await flip("Only you may change the dock");
 			await held((s) => !s.locked.includes("dock"));
+
+			// a folder of the computer, chosen in the shell's own chooser rather than typed
+			const { mkdtempSync, mkdirSync, writeFileSync, realpathSync } = await import("node:fs");
+			const base = realpathSync(mkdtempSync(`${(await import("node:os")).tmpdir()}/zimmo-choose-`));
+			mkdirSync(`${base}/Code`);
+			mkdirSync(`${base}/Notes`);
+			writeFileSync(`${base}/readme.txt`, "hi");
+			await frame.locator("#pane button", { hasText: "Add folders" }).click();
+			const chooser = page.locator(".chooser");
+			check("Add folders opens the chooser over the desktop", await soon(async () => (await chooser.count()) === 1));
+			check("it starts with the computer's places and disks", await soon(async () => (await chooser.locator(".place").count()) >= 2), await chooser.locator(".side").textContent());
+			await chooser.locator('input[aria-label="Go to a folder by its path"]').fill(base);
+			await chooser.locator('input[aria-label="Go to a folder by its path"]').press("Enter");
+			const names = () => chooser.locator(".item .name").allTextContents();
+			check("going to a path lists it: folders first, files shown but not choosable", await soon(async () => (await names()).join() === "Code,Notes,readme.txt") && (await chooser.locator(".item.off").count()) === 1, (await names()).join());
+			await chooser.locator(".item", { hasText: "Code" }).click();
+			await chooser.locator(".item", { hasText: "Notes" }).click({ modifiers: ["Meta"] });
+			check("two folders chosen at once", (await chooser.locator(".item.chosen").count()) === 2 && /Add 2/.test(await chooser.locator("footer .primary").textContent()));
+			await shot("chooser");
+			await chooser.locator(".item", { hasText: "Code" }).dblclick();
+			check("two clicks on a folder go into it", await soon(async () => (await chooser.locator(".crumb").last().textContent()) === "Code"));
+			await chooser.locator('button[aria-label="Back"]').click();
+			await soon(async () => (await names()).includes("Notes"));
+			await chooser.locator(".item", { hasText: "Code" }).click();
+			await chooser.locator(".item", { hasText: "Notes" }).click({ modifiers: ["Meta"] });
+			await chooser.locator("footer .primary").click();
+			check("the chosen folders are listed for agents, read only", await held((s) => (s.agents?.folders ?? []).map((f) => `${f.path}:${f.write}`).join() === `${base}/Code:false,${base}/Notes:false`), JSON.stringify((await state()).agents));
+			check("the chooser closes", await soon(async () => (await chooser.count()) === 0));
+			await frame.locator("#pane button", { hasText: "Add folders" }).click();
+			await soon(async () => (await chooser.count()) === 1);
+			await chooser.locator("footer button", { hasText: "Cancel" }).click();
+			check("Cancel adds nothing", (await soon(async () => (await chooser.count()) === 0)) && (await state()).agents.folders.length === 2);
 		}
 
 		if (part("you")) {
@@ -348,6 +380,10 @@ await withCore({ port: 4668, scratch: "/tmp/zsettings", env: { ZIMMO_NET_ALLOW_P
 			await until(frame, () => !!document.querySelector("#new-key select"));
 			check("Keys: none yet, and a known service is offered first", (await frame.locator("#pane .key").count()) === 0 && (await frame.locator('#new-key select[aria-label="Service"]').inputValue()) === "gemini" && (await frame.locator("#new-key .hint").textContent()) === "Sent only to generativelanguage.googleapis.com.");
 			check("before the key is there, the app's page is told so", JSON.stringify(await keyed.evaluate(() => zimmo.secrets())) === '[{"name":"demo","there":false,"open":true}]', JSON.stringify(await keyed.evaluate(() => zimmo.secrets())));
+			// a value that is not a key of that service (its id, copied by mistake) is said first, and kept only at a second press
+			await frame.locator('[data-keep="keys/new/value"]').fill("aeb36300-0000-4000-8000-000000000000");
+			await frame.locator('[data-keep="keys/new/add"]').click();
+			check("a Gemini key that does not start as Gemini's do is not kept at the first press, and the page says why", (await until(frame, () => /does not look like a Gemini key: they start with AIza/.test(document.getElementById("say")?.textContent ?? ""))) && (await frame.locator("#pane .key").count()) === 0, await frame.locator("#say").textContent());
 			await frame.locator('[data-keep="keys/new/value"]').fill("AIza-not-a-real-key-000");
 			await frame.locator('[data-keep="keys/new/add"]').click();
 			check("a known service needs only its key: Gemini is kept, tied to Google's host", await until(frame, () => document.querySelector('.key[data-key="gemini"] .hint')?.textContent.startsWith("Sent only to generativelanguage.googleapis.com, in the header x-goog-api-key.")), await frame.locator("#pane").textContent());
@@ -363,7 +399,7 @@ await withCore({ port: 4668, scratch: "/tmp/zsettings", env: { ZIMMO_NET_ALLOW_P
 			await shot("keys-adding");
 			await frame.locator('[data-keep="keys/new/add"]').click();
 			check("another service: its name, where it may go and how", await until(frame, () => document.querySelector('.key[data-key="demo"] .hint')?.textContent.startsWith("Sent only to 127.0.0.1, in the header x-api-key.")), await frame.locator("#pane").textContent());
-			check("the app that asks for it is listed with it", (await frame.locator('.key[data-key="demo"] .users').textContent()) === "Used by Keyed.");
+			check("the app that asks for it is listed with it, in the key's own line", (await frame.locator('.key[data-key="demo"] .head .hint').textContent()).includes("Used by Keyed."), await frame.locator('.key[data-key="demo"] .head .hint').textContent());
 			check("a key for everywhere is refused, in words", await (async () => {
 				await frame.locator('[data-keep="keys/new/name"]').fill("wide");
 				await frame.locator('[data-keep="keys/new/hosts"]').fill("*");
@@ -451,7 +487,7 @@ await withCore({ port: 4668, scratch: "/tmp/zsettings", env: { ZIMMO_NET_ALLOW_P
 			fs.mkdirSync(cloudRoot, { recursive: true });
 			const cloudUrl = "http://127.0.0.1:4670";
 			const cloudMark = one.problems.length;
-			const cloudCore = spawn(process.env.ZIMMO_CORE_CMD ?? path.join(PROJECT, "target/debug/zimmod"), [], { env: { ...process.env, ZIMMO_INSTALL: process.env.ZIMMO_INSTALL ?? PROJECT, ZIMMO_ROOT: cloudRoot, ZIMMO_PORT: "4670", ZIMMO_RELAY: "1", ZIMMO_NO_WORKERS: "1" }, stdio: "ignore" });
+			const cloudCore = spawn(process.env.ZIMMO_CLOUD_CMD ?? path.join(PROJECT, "target/debug/zimmo-cloud"), [], { env: { ...process.env, ZIMMO_INSTALL: process.env.ZIMMO_INSTALL ?? PROJECT, ZIMMO_ROOT: cloudRoot, ZIMMO_PORT: "4670", ZIMMO_RELAY: "1", ZIMMO_NO_WORKERS: "1" }, stdio: "ignore" });
 			try {
 				await soon(() => fetch(`${cloudUrl}/cloud/api/info`).then((r) => r.ok, () => false), 20_000);
 				const standing = async () => (await page.request.get(`${url}/api/cloud`)).json();

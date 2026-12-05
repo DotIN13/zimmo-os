@@ -393,3 +393,215 @@ aside > .check {
 		right: 0;
 	}
 }
+
+/* a list in the properties (fills, the line, effects): a heading with its +, then a row a paint */
+aside .head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 16px 0 6px;
+	padding: 12px 4px 0;
+	border-top: 1px solid var(--z-hair);
+}
+aside .head h3 {
+	flex: 1;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+aside .head .none {
+	margin: 0;
+	font-size: 11px;
+}
+aside .paint {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-bottom: 8px;
+	padding: 6px;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--field) 50%, transparent);
+}
+aside .paint .grid {
+	margin: 0;
+}
+aside .line {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+aside .line > .f,
+aside .line > label.f {
+	flex: 1;
+}
+aside .grid.four {
+	grid-template-columns: 1fr 1fr 1fr 1fr;
+}
+aside .grid.four .f > span {
+	max-width: 46%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+aside .stop .f.colour {
+	flex: 2;
+}
+
+/* the command palette and the sheet of keys */
+.palette {
+	width: min(460px, calc(100vw - 24px));
+	padding: 8px;
+}
+.palette input {
+	width: 100%;
+	height: 34px;
+	padding: 0 10px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--field);
+	color: inherit;
+	font: inherit;
+	font-size: 14px;
+	outline: 0;
+	margin-bottom: 6px;
+}
+.palette .item small {
+	margin-left: auto;
+	color: var(--z-muted);
+	font-size: 11px;
+}
+.palette .item.on {
+	background: var(--z-accent, #0a84ff);
+	color: #fff;
+}
+.palette .item.on small,
+.palette .item.on kbd {
+	color: #ffffffcc;
+}
+.sheet-keys {
+	width: min(720px, calc(100vw - 24px));
+	max-height: calc(100vh - 120px);
+	overflow: auto;
+	padding: 14px 16px;
+}
+.sheet-keys h3 {
+	margin: 0 0 10px;
+	font-size: 14px;
+}
+.sheet-keys .cols {
+	columns: 3 200px;
+	column-gap: 24px;
+}
+.sheet-keys section {
+	break-inside: avoid;
+	margin-bottom: 12px;
+}
+.sheet-keys h4 {
+	margin: 0 0 4px;
+	font-size: 12px;
+	color: var(--z-muted);
+}
+.sheet-keys .key {
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+	font-size: 12px;
+	padding: 2px 0;
+}
+
+.zoom-field {
+	width: 56px;
+	height: 26px;
+	border: 0;
+	border-radius: 999px;
+	background: var(--field);
+	color: inherit;
+	font: inherit;
+	text-align: center;
+	outline: 0;
+}
+
+.export {
+	width: min(380px, calc(100vw - 24px));
+}
+.export .row-ticks {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 14px;
+	margin-bottom: 10px;
+}
+.export .row-ticks input[type="number"] {
+	width: 80px;
+	height: 26px;
+	border: 0;
+	border-radius: 6px;
+	background: var(--field);
+	color: inherit;
+	font: inherit;
+	padding: 0 8px;
+}
+.export .primary {
+	margin-top: 6px;
+}
+
+/* presenting: one slide at a time over the whole window */
+.presenting {
+	position: fixed;
+	inset: 0;
+	z-index: 1000;
+	display: grid;
+	place-items: center;
+	background: #000;
+	outline: 0;
+	cursor: pointer;
+}
+.presenting img {
+	max-width: 100vw;
+	max-height: 100vh;
+	object-fit: contain;
+}
+.presenting .count {
+	position: absolute;
+	right: 16px;
+	bottom: 12px;
+	color: #ffffff99;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+aside .slide-row {
+	display: flex;
+	gap: 8px;
+	width: 100%;
+	padding: 5px 8px;
+	border-radius: 6px;
+	text-align: left;
+}
+aside .slide-row:hover {
+	background: var(--field);
+}
+aside .slide-row .n {
+	width: 18px;
+	color: var(--z-muted);
+	font-variant-numeric: tabular-nums;
+}
+aside .words textarea {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 6px 8px;
+	border: 0;
+	border-radius: 6px;
+	background: var(--field);
+	color: inherit;
+	font: inherit;
+	resize: vertical;
+	margin-bottom: 6px;
+}
+aside .reply {
+	padding: 6px 4px;
+	border-top: 1px solid var(--z-hair);
+	font-size: 12px;
+}
+aside .reply p {
+	margin: 2px 0 0;
+	white-space: pre-wrap;
+}

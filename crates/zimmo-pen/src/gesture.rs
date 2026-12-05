@@ -173,6 +173,8 @@ pub(crate) enum Gesture {
 	Draw(crate::tools::DrawG),
 	/// Pulling a curve's handle out of a point just placed with the pen.
 	PenHandle,
+	/// Dragging a point or a handle of a path being edited (points.rs).
+	Points(crate::points::PDrag),
 }
 
 impl Gesture {
@@ -417,6 +419,9 @@ impl Engine {
 			self.gesture = Gesture::Pan { last: (sx, sy) };
 			return;
 		}
+		if self.points.is_some() && self.tool == Tool::Select && self.points_down(stage) {
+			return;
+		}
 		match self.tool {
 			Tool::Select => {}
 			Tool::Pen => return self.pen_down(stage, mods, clicks),
@@ -440,10 +445,14 @@ impl Engine {
 		// two clicks go into a container or a text; on anything else the second is a press like the first, and may drag
 		let opens = self.locate(&key).is_some_and(|(root, i)| {
 			let item = &root.items[i as usize];
-			TEXTY.contains(&item.kind(&self.doc)) || !item.children.is_empty()
+			(TEXTY.contains(&item.kind(&self.doc)) && !crate::display::is_comment(item.props(&self.doc))) || !item.children.is_empty()
 		});
 		if clicks >= 2 && opens {
 			return self.enter(&key, stage);
+		}
+		// two clicks on a path show its points (points.rs)
+		if clicks >= 2 && self.begin_points(&key) {
+			return;
 		}
 		let was = self.selection.contains(&key) || self.selection.iter().any(|s| self.is_under(&key, s));
 		if mods.shift {
@@ -503,6 +512,10 @@ impl Engine {
 	pub fn pointer_move(&mut self, sx: f64, sy: f64, mods: Mods) {
 		self.last_pointer = (sx, sy);
 		let stage = self.to_stage(sx, sy);
+		if self.alt != mods.alt {
+			self.alt = mods.alt;
+			self.versions.overlay += 1;
+		}
 		match std::mem::replace(&mut self.gesture, Gesture::None) {
 			Gesture::None => {
 				if self.tool == Tool::Pen {
@@ -559,6 +572,10 @@ impl Engine {
 				self.pen_drag(stage, mods);
 				self.gesture = Gesture::PenHandle;
 			}
+			Gesture::Points(drag) => {
+				let drag = self.points_move(drag, stage, mods.alt);
+				self.gesture = Gesture::Points(drag);
+			}
 		}
 	}
 
@@ -584,6 +601,7 @@ impl Engine {
 				self.history.close();
 			}
 			Gesture::Draw(g) => self.draw_up(g, stage, mods),
+			Gesture::Points(_) => self.points_up(),
 			Gesture::PenHandle | Gesture::Marquee { .. } | Gesture::Pan { .. } | Gesture::None => {}
 		}
 		self.guides.clear();
@@ -606,7 +624,7 @@ impl Engine {
 		}
 		self.versions.overlay += 1;
 		match was {
-			Gesture::Move(_) | Gesture::Resize(_) | Gesture::Rotate { .. } | Gesture::Draw(_) => {
+			Gesture::Move(_) | Gesture::Resize(_) | Gesture::Rotate { .. } | Gesture::Draw(_) | Gesture::Points(_) => {
 				// what the gesture did so far is taken back
 				if self.history.close() {
 					self.undo();
@@ -614,7 +632,9 @@ impl Engine {
 				}
 			}
 			Gesture::None => {
-				if self.pen.is_some() {
+				if self.points.is_some() {
+					self.end_points();
+				} else if self.pen.is_some() {
 					self.pen_finish(false);
 				} else if self.editing.is_some() {
 					self.end_text();
@@ -1042,6 +1062,7 @@ impl Engine {
 			Gesture::Pan { .. } => "pan",
 			Gesture::Draw(_) => "draw",
 			Gesture::PenHandle => "pen",
+			Gesture::Points(_) => "points",
 		}
 	}
 

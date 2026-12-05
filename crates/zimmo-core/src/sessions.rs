@@ -251,7 +251,7 @@ impl Inner {
 	/// The person's email: the address their account is registered with Zimmo Cloud under.
 	pub fn sessions_set_email(&mut self, email: &str) -> ZResult<()> {
 		let email = email.trim().to_lowercase();
-		if !crate::cloud::email_ok(&email) {
+		if !zimmo_protocol::email_ok(&email) {
 			return Err(ZError::invalid("That is not an email address"));
 		}
 		if self.sessions.person().is_none() {

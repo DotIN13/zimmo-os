@@ -17,6 +17,7 @@
 //! back its display list. Natively (tests, a future Core that lays out for agents) the measurer is
 //! an estimate.
 
+pub mod boolean;
 pub mod commands;
 pub mod display;
 pub mod doc;
@@ -28,6 +29,7 @@ pub mod gesture;
 pub mod hit;
 pub mod inspect;
 pub mod patch;
+pub mod points;
 pub mod scene;
 pub mod text;
 pub mod tools;

@@ -43,6 +43,7 @@ interface System {
 	current?: string;
 	apps?: { id: string; name: string; icon: string | null; folder: string; slots: string[]; opens: { ext?: string; mime?: string }[]; builtIn: boolean }[];
 	agents?: { id: string; name: string }[];
+	machine?: { os: string; fence: { commands: boolean; why: string }; home: string } | null;
 }
 let sys: System = {};
 async function readSystem() {
@@ -327,7 +328,7 @@ function composer(): Row[] {
 	});
 	return [
 		row("Where it sits", seg("composer/at", "Where the composer sits", [["bottom", "Bottom"], ["top", "Top"]], c.position ?? "bottom", (v) => void put("/composer/position", v)), { words: "composer position ask" }),
-		{ label: "Suggestions", words: "composer prompts ideas", node: h("div", { class: "block" }, h("div", { class: "what" }, h("span", { class: "name" }, "Suggestions"), h("span", { class: "hint" }, "Up to four, shown above the composer.")), h("div", { class: "fields" }, ...fields)) },
+		{ label: "Suggestions", words: "composer prompts ideas", node: h("div", { class: "block" }, h("div", { class: "what" }, h("span", { class: "name" }, "Suggestions"), h("span", { class: "hint" }, "Up to four, shown above the composer.")), h("div", { class: "fields stack" }, ...fields)) },
 	];
 }
 
@@ -410,7 +411,53 @@ function agents(): Row[] {
 				),
 			)
 		: h("p", { class: "note" }, "No agent has changed a setting yet.");
+	// the sandbox and the computer’s own folders agents may use (spec §6.8): the person’s alone
+	const a = S().agents ?? {};
+	const mode: "on" | "prefer" | "off" = a.sandbox === true || a.sandbox === "on" ? "on" : a.sandbox === "prefer" ? "prefer" : "off";
+	const folders: { path: string; write: boolean }[] = (Array.isArray(a.folders) ? a.folders : []).map((f: any) => (typeof f === "string" ? { path: f, write: false } : { path: String(f?.path ?? ""), write: f?.write === true }));
+	const fence = sys.machine?.fence;
+	const hints = {
+		on: "Agents work in ZimmoOS and in the folders below only. Everything else on this computer is closed to them.",
+		prefer: "Agents can reach the whole computer, but are asked to keep to the folders below unless you say otherwise.",
+		off: "Agents work as in a terminal: they can read and change any of this computer’s files. What they change outside ZimmoOS cannot be undone in it.",
+	};
+	const noFence = mode === "on" && fence && !fence.commands ? ` On this computer commands cannot be fenced (${fence.why}), so each command asks you first.` : "";
+	const saveFolders = (next: { path: string; write: boolean }[]) => void put("/agents/folders", next);
+	// chosen in the shell's own chooser over this computer, never typed: what is listed is a folder that is there
+	const addFolders = async () => {
+		try {
+			const got = await zimmo.host("computer.choose", { pick: "folder", multiple: true, title: "Folders agents may use", lead: "Choose folders of this computer outside ZimmoOS. They start read only.", button: "Add" });
+			const paths: string[] = ((got as { paths?: unknown[] | null } | null)?.paths ?? []).filter((p: unknown) => typeof p === "string");
+			const fresh = paths.filter((p) => !folders.some((f) => f.path === p));
+			if (!paths.length) return;
+			if (!fresh.length) return say(paths.length > 1 ? "Those folders are on the list" : "That folder is on the list");
+			saveFolders([...folders, ...fresh.map((path) => ({ path, write: false }))]);
+		} catch (err) {
+			fail(err);
+		}
+	};
+	const list = h(
+		"div",
+		{ class: "block", id: "agent-folders" },
+		head("Folders agents may use", (mode === "off" ? "Kept for when the sandbox is on or asks agents to prefer them." : "Folders of this computer outside ZimmoOS. Read only unless you let agents change them.") + (folders.length ? "" : " None yet."), button("agents/folder-add", "Add folders…", () => void addFolders())),
+		!folders.length ? null : h(
+			"div",
+			{ class: "locks" },
+			...folders.map((f, i) =>
+				h(
+					"label",
+					{ class: "lockline" },
+					h("span", { class: "path" }, f.path),
+					h("span", { class: "hint" }, "Can change"),
+					toggle(`agents/folder/${i}/write`, `Agents may change ${f.path}`, f.write, (on) => saveFolders(folders.map((g, j) => (j === i ? { ...g, write: on } : g)))),
+					button(`agents/folder/${i}/remove`, "Remove", () => saveFolders(folders.filter((_, j) => j !== i))),
+				),
+			),
+		),
+	);
 	return [
+		row("Sandbox", seg("agents/sandbox", "Sandbox", [["on", "On"], ["prefer", "Prefer folders"], ["off", "Off"]], mode, (v) => void put("/agents/sandbox", v)), { hint: hints[mode] + noFence, words: "sandbox mac computer files terminal safe permission agents folders whitelist" }),
+		{ label: "Folders agents may use", words: "sandbox folders whitelist allowed computer mac agents", node: list },
 		{ label: "Only you may change", words: "lock agents may change permission customize", node: h("div", { class: "block" }, h("div", { class: "what" }, h("span", { class: "name" }, "Only you may change"), h("span", { class: "hint" }, "An agent that may change the desktop's look can change the rest. Each change shows a banner with Undo.")), h("div", { class: "locks" }, ...PARTS.map(([part, label]) => h("label", { class: "lockline" }, h("span", {}, label), toggle(`lock/${part}`, `Only you may change the ${label.toLowerCase()}`, locked.includes(part), (on) => void put("/locked", on ? [...locked, part] : locked.filter((p) => p !== part)))))) ) },
 		{ label: "Changed by agents lately", words: "history undo agents changed", node: h("div", { class: "block" }, h("div", { class: "what" }, h("span", { class: "name" }, "Changed by agents lately")), lately) },
 	];
@@ -463,7 +510,7 @@ function you(): Row[] {
 			h("span", { class: "images", role: "group", "aria-label": "Security image" }, ...IMAGES.map((image) => h("button", { type: "button", class: "image", "data-keep": `image/${image}`, "aria-pressed": String((me.securityImage ?? "leaf") === image), "aria-label": image, title: image, onclick: () => void tell({ securityImage: image }, "Your security image is changed") }, icon(image, 20, 1.7)))),
 			{ hint: "ZimmoOS shows it whenever it asks you something, so you know the question is its own.", words: "security image trusted", tall: true },
 		),
-		{ label: "Password", words: "password change login security", node: h("div", { class: "block" }, h("div", { class: "what" }, h("span", { class: "name" }, "Password")), h("div", { class: "fields" }, current, next, again), h("p", { class: "note" }, change)) },
+		{ label: "Password", words: "password change login security", node: h("div", { class: "block" }, head("Password", null, change), h("div", { class: "fields" }, current, next, again)) },
 	];
 }
 
@@ -548,7 +595,7 @@ function cloud(): Row[] {
 		const url = typed("cloud/url", "url", "https://cloud.example.com", "The cloud's address");
 		const set = () => void cloudDo({ do: "set", url: signing.url.trim() }, signing.url.trim() ? "The cloud is set" : "No cloud is set").then((ok) => ok && ((signing.moving = false), (signing.url = ""), void cloudDo()));
 		url.addEventListener("keydown", (e) => e.key === "Enter" && set());
-		return h("div", { class: "fields" }, url, h("span", { class: "pair" }, button("cloud/set", "Set", set, { class: "btn z-button z-primary" }), st.url ? button("cloud/keep", "Cancel", () => ((signing.moving = false), draw())) : null));
+		return h("div", { class: "fields" }, url, button("cloud/set", "Set", set, { class: "btn z-button z-primary" }), st.url ? button("cloud/keep", "Cancel", () => ((signing.moving = false), draw())) : null);
 	};
 	if (!st.url || signing.moving) {
 		return [
@@ -620,7 +667,7 @@ function cloud(): Row[] {
 		{
 			label: headline,
 			words: "zimmo cloud account register sign in password",
-			node: h("div", { class: "block", id: "cloud-sign" }, h("div", { class: "what" }, h("span", { class: "name" }, headline), h("span", { class: "hint" }, says)), h("div", { class: "fields" }, email, password, local, invite), h("p", { class: "note" }, button("cloud/go", st.state === "none" || st.state === "waiting" || st.state === "refused" ? "Register" : "Sign in", go, { class: "btn z-button z-primary" }))),
+			node: h("div", { class: "block", id: "cloud-sign" }, h("div", { class: "what" }, h("span", { class: "name" }, headline), h("span", { class: "hint" }, says)), h("div", { class: "fields" }, email, password, local, invite, button("cloud/go", st.state === "none" || st.state === "waiting" || st.state === "refused" ? "Register" : "Sign in", go, { class: "btn z-button z-primary" }))),
 		},
 		move,
 	];
@@ -672,19 +719,57 @@ async function keysDo(body?: Record<string, unknown>, words?: string): Promise<b
 	}
 }
 
+// How each known service's keys begin. A value that does not is most often the key's id, a voice id
+// or a project id copied from the service's page instead of the secret: said before it is kept, and
+// kept anyway at a second press (a service may change how its keys look).
+const LOOKS: Record<string, { start: string; where: string }> = {
+	cartesia: { start: "sk_car_", where: "play.cartesia.ai/keys" },
+	anthropic: { start: "sk-ant-", where: "console.anthropic.com" },
+	openai: { start: "sk-", where: "platform.openai.com/api-keys" },
+	gemini: { start: "AIza", where: "aistudio.google.com/apikey" },
+};
+let doubted = "";
+/** Whether to keep `value` as the key `name` now: no, the first time it does not look like one. */
+function looksRight(name: string, label: string, value: string): boolean {
+	const looks = LOOKS[name];
+	if (!looks || value.startsWith(looks.start) || doubted === `${name}:${value}`) return true;
+	doubted = `${name}:${value}`;
+	say(`That does not look like a ${label} key: they start with ${looks.start}. It may be the key's id rather than the key itself, which you copy from ${looks.where}. Press again to keep it anyway.`);
+	return false;
+}
+
+/** A block's head: its name and hint, and what is done to it on the right. */
+const head = (name: Node | string, hint: string | null, ...actions: (Node | null)[]) =>
+	h("div", { class: "head" }, h("div", { class: "what" }, h("span", { class: "name" }, name), hint ? h("span", { class: "hint" }, hint) : null), actions.some(Boolean) ? h("div", { class: "actions" }, ...actions) : null);
+
 const sentAs = (k: Key) => (k.attach.query ? `in the address, as ${k.attach.query}` : `in the header ${k.attach.header}`);
 
 function keyBlock(k: Key, open: boolean): HTMLElement {
 	const asked = k.apps.filter((a) => !a.said);
 	const said = k.apps.filter((a) => a.said);
 	const value = h("input", { type: "password", placeholder: "The new key", "data-keep": `key/${k.name}/value`, "aria-label": `A new value for ${k.label}`, autocomplete: "off", spellcheck: false });
-	const give = () => value.value.trim() && void keysDo({ do: "set", name: k.name, value: value.value.trim() }, `${k.label} is replaced`).then((ok) => ok && ((replacing = null), draw()));
+	const give = () => value.value.trim() && looksRight(k.name, k.label, value.value.trim()) && void keysDo({ do: "set", name: k.name, value: value.value.trim() }, `${k.label} is replaced`).then((ok) => ok && ((replacing = null), draw()));
 	value.addEventListener("keydown", (e) => e.key === "Enter" && give());
 	return h(
 		"div",
 		{ class: "block key", "data-key": k.name },
-		h("div", { class: "what" }, h("span", { class: "name" }, k.label, " ", h("code", {}, k.name)), h("span", { class: "hint" }, `Sent only to ${k.hosts.join(", ")}, ${sentAs(k)}. Changed ${when(k.changed)}.`)),
-		asked.length ? h("p", { class: "users" }, `Used by ${asked.map((a) => a.name).join(", ")}.`) : k.apps.length ? null : h("p", { class: "users" }, "No app asks for it yet."),
+		head(
+			h("span", {}, k.label, " ", h("code", {}, k.name)),
+			`Sent only to ${k.hosts.join(", ")}, ${sentAs(k)}. ${asked.length ? `Used by ${asked.map((a) => a.name).join(", ")}.` : k.apps.length ? "" : "No app asks for it yet."} Changed ${when(k.changed)}.`.replace("  ", " "),
+			replacing === k.name ? null : button(`key/${k.name}/replace`, "Replace", () => ((replacing = k.name), (removing = null), draw(), document.querySelector<HTMLInputElement>(`[data-keep="key/${k.name}/value"]`)?.focus()), { disabled: !open }),
+			replacing === k.name
+				? null
+				: button(
+						`key/${k.name}/remove`,
+						removing === k.name ? "Remove for good" : "Remove",
+						() => {
+							if (removing !== k.name) return void ((removing = k.name), draw());
+							removing = null;
+							void keysDo({ do: "remove", name: k.name }, `${k.label} is removed`);
+						},
+						removing === k.name ? { class: "btn z-button z-danger" } : {},
+					),
+		),
 		said.length
 			? h(
 					"ul",
@@ -699,24 +784,7 @@ function keyBlock(k: Key, open: boolean): HTMLElement {
 					),
 				)
 			: null,
-		replacing === k.name ? h("div", { class: "fields" }, value, h("span", { class: "pair" }, button(`key/${k.name}/give`, "Replace", give, { class: "btn z-button z-primary" }), button(`key/${k.name}/not`, "Cancel", () => ((replacing = null), draw())))) : null,
-		replacing === k.name
-			? null
-			: h(
-					"p",
-					{ class: "note pair" },
-					button(`key/${k.name}/replace`, "Replace", () => ((replacing = k.name), (removing = null), draw(), document.querySelector<HTMLInputElement>(`[data-keep="key/${k.name}/value"]`)?.focus()), { disabled: !open }),
-					button(
-						`key/${k.name}/remove`,
-						removing === k.name ? "Remove for good" : "Remove",
-						() => {
-							if (removing !== k.name) return void ((removing = k.name), draw());
-							removing = null;
-							void keysDo({ do: "remove", name: k.name }, `${k.label} is removed`);
-						},
-						removing === k.name ? { class: "btn z-button z-danger" } : {},
-					),
-				),
+		replacing === k.name ? h("div", { class: "fields" }, value, button(`key/${k.name}/give`, "Replace", give, { class: "btn z-button z-primary" }), button(`key/${k.name}/not`, "Cancel", () => ((replacing = null), draw()))) : null,
 	);
 }
 
@@ -727,7 +795,7 @@ function keys(): Row[] {
 		const password = h("input", { type: "password", placeholder: "Your password", "data-keep": "keys/password", "aria-label": "Your password", autocomplete: "current-password" });
 		const go = () => void keysDo({ do: "open", password: password.value }, "Your keys are open");
 		password.addEventListener("keydown", (e) => e.key === "Enter" && go());
-		rows.push({ label: "Your keys are closed", words: "keys closed open password locked", node: h("div", { class: "block" }, h("div", { class: "what" }, h("span", { class: "name" }, "Your keys are closed"), h("span", { class: "hint" }, "They open when you log in. ZimmoOS has restarted since, so they wait for your password. Until then no app can use one.")), h("div", { class: "fields" }, password), h("p", { class: "note" }, button("keys/open", "Open", go, { class: "btn z-button z-primary" }))) });
+		rows.push({ label: "Your keys are closed", words: "keys closed open password locked", node: h("div", { class: "block" }, h("div", { class: "what" }, h("span", { class: "name" }, "Your keys are closed"), h("span", { class: "hint" }, "They open when you log in. ZimmoOS has restarted since, so they wait for your password. Until then no app can use one.")), h("div", { class: "fields" }, password, button("keys/open", "Open", go, { class: "btn z-button z-primary" }))) });
 	}
 	for (const k of store.keys) rows.push({ label: k.label, words: `key secret ${k.name} ${k.hosts.join(" ")}`, node: keyBlock(k, store.open) });
 
@@ -750,6 +818,7 @@ function keys(): Row[] {
 			? { do: "set", name: adding.name.trim().toLowerCase(), value: adding.value.trim(), hosts: adding.hosts.split(/[\s,]+/).filter(Boolean), attach: adding.how === "query" ? { query: adding.carrier.trim() } : { header: adding.carrier.trim(), prefix: adding.prefix } }
 			: { do: "set", name: adding.service, value: adding.value.trim() };
 		const label = other ? adding.name.trim() : (free.find((k) => k.name === adding.service)?.label ?? adding.service);
+		if (!other && !looksRight(adding.service, label, adding.value.trim())) return;
 		if (await keysDo(body, `${label} is kept`)) {
 			Object.assign(adding, { value: "", name: "", hosts: "" });
 			draw();
@@ -772,8 +841,8 @@ function keys(): Row[] {
 				service,
 				...(other ? [text("keys/new/name", "name", "A name for it, such as weather", "A name for the key"), text("keys/new/hosts", "hosts", "Hosts it may go to: api.example.com", "Hosts the key may go to"), how, text("keys/new/carrier", "carrier", adding.how === "query" ? "Its name in the address" : "The header", adding.how === "query" ? "The key's name in the address" : "The header the key goes in"), ...(adding.how === "query" ? [] : [text("keys/new/prefix", "prefix", "Written before it, such as Bearer", "What is written before the key")])] : []),
 				value,
+				button("keys/new/add", "Add", () => void add(), { class: "btn z-button z-primary", disabled: !store.open }),
 			),
-			h("p", { class: "note" }, button("keys/new/add", "Add", () => void add(), { class: "btn z-button z-primary", disabled: !store.open })),
 		),
 	});
 	rows.push(

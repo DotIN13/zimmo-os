@@ -667,7 +667,7 @@ async fn home(ask: &Ask<'_>, door: &str, body: Body) -> ZResult<Response> {
 			Ok(answer(200, news.unwrap_or(Ok(first))?))
 		}
 		("GET", "doc") => {
-			let have = query(uri, "have").filter(|h| !h.is_empty()).map(|h| crate::shares::unb64(&h)).transpose()?;
+			let have = query(uri, "have").filter(|h| !h.is_empty()).map(|h| crate::util::unb64(&h)).transpose()?;
 			Ok(answer(200, core.with(|inner| inner.home_doc(&uid, &query(uri, "id").unwrap_or_default(), have.as_deref()))?))
 		}
 		("POST", "push") => {

@@ -1009,7 +1009,7 @@ impl Inner {
 
 	/// The process is let go once the turn is over; the next message starts one with the new
 	/// settings, on the same conversation.
-	fn chats_restart_when_idle(&mut self, agent: &str) {
+	pub(crate) fn chats_restart_when_idle(&mut self, agent: &str) {
 		let Some(handle) = self.chat(agent).and_then(|c| c.session.as_ref()).map(|s| s.handle.clone()) else { return };
 		let agent = agent.to_string();
 		self.defer(move |core| {

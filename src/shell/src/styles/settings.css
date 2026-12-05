@@ -367,21 +367,29 @@
 	left: auto;
 	right: calc(100% + 14px);
 }
-/* hidden until the pointer reaches its edge: a thin strip of it stays to be reached */
+/* hidden until the pointer reaches its edge (the edge strip, Dock.tsx), and up while in use: the
+   dock says when with data-dock-up, waiting a moment before it goes, as the Mac's does */
 :root[data-dock-hides] .dock {
 	transition: translate 0.35s var(--spring), opacity 0.25s;
 }
-:root[data-dock-hides]:not([data-dock]) .dock:not(:hover):not(:focus-within) {
+:root[data-dock-hides]:not([data-dock]):not([data-dock-up]) .dock {
+	pointer-events: none; /* only the edge brings it back, not a pass near it */
 	translate: -50% calc(100% + 14px);
 	opacity: 0.4;
 }
-:root[data-dock-hides][data-dock="left"] .dock:not(:hover):not(:focus-within) {
+:root[data-dock-hides][data-dock="left"]:not([data-dock-up]) .dock {
+	pointer-events: none; /* only the edge brings it back, not a pass near it */
 	translate: calc(-100% - 2px) -50%;
 	opacity: 0.4;
 }
-:root[data-dock-hides][data-dock="right"] .dock:not(:hover):not(:focus-within) {
+:root[data-dock-hides][data-dock="right"]:not([data-dock-up]) .dock {
+	pointer-events: none; /* only the edge brings it back, not a pass near it */
 	translate: calc(100% + 2px) -50%;
 	opacity: 0.4;
+}
+/* a press begun on the dock: the windows' pages let its release by, so the dock hears it end */
+:root[data-dock-pressed] iframe {
+	pointer-events: none;
 }
 /* the edge itself is the dock's, so the pointer finds it */
 :root[data-dock-hides] .dock::after {
@@ -402,21 +410,21 @@
 	position: absolute;
 	z-index: 31;
 }
-:root[data-full] .full-edge.bottom {
+:root:is([data-full], [data-dock-hides]):not([data-dock="left"], [data-dock="right"]) .full-edge.bottom {
 	display: block;
 	left: 0;
 	right: 0;
 	bottom: 0;
 	height: 6px;
 }
-:root[data-full][data-dock="left"] .full-edge.side {
+:root:is([data-full], [data-dock-hides])[data-dock="left"] .full-edge.side {
 	display: block;
 	left: 0;
 	top: 0;
 	bottom: 0;
 	width: 6px;
 }
-:root[data-full][data-dock="right"] .full-edge.side {
+:root:is([data-full], [data-dock-hides])[data-dock="right"] .full-edge.side {
 	display: block;
 	right: 0;
 	top: 0;
@@ -442,24 +450,24 @@
 	inset: -10px -30px -44px;
 	z-index: -1;
 }
-:root[data-full] .desk:not(:has(.dock:hover, .dock:focus-within, .composer-wrap:hover, .composer-wrap:focus-within, .chat:not([hidden]), .composer.open, .full-edge:hover)) :is(.dock, .composer-wrap) {
+:root[data-full]:not([data-dock-up]) .desk:not(:has(.composer-wrap:focus-within, .chat:not([hidden]), .composer.open)) :is(.dock, .composer-wrap) {
 	opacity: 0;
 	pointer-events: none;
 	transition-delay: 0.28s;
 }
-:root[data-full] .desk:not(:has(.dock:hover, .dock:focus-within, .composer-wrap:hover, .composer-wrap:focus-within, .chat:not([hidden]), .composer.open, .full-edge:hover)) .dock {
+:root[data-full]:not([data-dock-up]) .desk:not(:has(.composer-wrap:focus-within, .chat:not([hidden]), .composer.open)) .dock {
 	translate: -50% calc(100% + 40px);
 }
-:root[data-full][data-dock="left"] .desk:not(:has(.dock:hover, .dock:focus-within, .composer-wrap:hover, .composer-wrap:focus-within, .chat:not([hidden]), .composer.open, .full-edge:hover)) .dock {
+:root[data-full][data-dock="left"]:not([data-dock-up]) .desk:not(:has(.composer-wrap:focus-within, .chat:not([hidden]), .composer.open)) .dock {
 	translate: calc(-100% - 40px) -50%;
 }
-:root[data-full][data-dock="right"] .desk:not(:has(.dock:hover, .dock:focus-within, .composer-wrap:hover, .composer-wrap:focus-within, .chat:not([hidden]), .composer.open, .full-edge:hover)) .dock {
+:root[data-full][data-dock="right"]:not([data-dock-up]) .desk:not(:has(.composer-wrap:focus-within, .chat:not([hidden]), .composer.open)) .dock {
 	translate: calc(100% + 40px) -50%;
 }
-:root[data-full] .desk:not(:has(.dock:hover, .dock:focus-within, .composer-wrap:hover, .composer-wrap:focus-within, .chat:not([hidden]), .composer.open, .full-edge:hover)) .composer-wrap {
+:root[data-full]:not([data-dock-up]) .desk:not(:has(.composer-wrap:focus-within, .chat:not([hidden]), .composer.open)) .composer-wrap {
 	translate: -50% calc(100% + 150px);
 }
-:root[data-full][data-composer="top"] .desk:not(:has(.dock:hover, .dock:focus-within, .composer-wrap:hover, .composer-wrap:focus-within, .chat:not([hidden]), .composer.open, .full-edge:hover)) .composer-wrap {
+:root[data-full][data-composer="top"]:not([data-dock-up]) .desk:not(:has(.composer-wrap:focus-within, .chat:not([hidden]), .composer.open)) .composer-wrap {
 	translate: -50% calc(-100% - 60px);
 }
 

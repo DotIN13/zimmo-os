@@ -19,6 +19,7 @@ import { lessMotion, textScale, used } from "../desktop/settings.ts";
 import { hostCall, type HostContext } from "./host-calls.ts";
 import { asset, kept, modules, safe } from "./pack.ts";
 import { dragShape, sayShape } from "./regions.ts";
+import { chooseOnComputer } from "../ui/ComputerChooser.tsx";
 
 interface Frame {
 	id: string;
@@ -42,6 +43,8 @@ const WORKER_EVENTS = new Set(["shell.chat", "shell.agents", "task.changed"]);
  * loss of the keys to a frame, which the first press in one brings.
  */
 export const FRAME_PRESS = "zimmo:frame-press";
+/** The pointer came into an app's page: what the shell shows on hover hears it leave. */
+export const FRAME_ENTERED = "zimmo:frame-entered";
 const lastReport = new Map<string, number>();
 
 const faces = (): Record<string, Actor | null> => {
@@ -145,6 +148,10 @@ interface FrameMessage {
 	width?: unknown;
 	drag?: unknown;
 	press?: unknown;
+	/** when the page said it, by the clock both sides read */
+	at?: unknown;
+	x?: unknown;
+	y?: unknown;
 	id?: number;
 	ops?: unknown;
 	baseRev?: number;
@@ -187,6 +194,13 @@ function onMessage(event: MessageEvent) {
 		case "pressed":
 			// a press in the page: what the shell holds open beside it hears it as a press elsewhere
 			return void dispatchEvent(new CustomEvent(FRAME_PRESS, { detail: { window: f.id } }));
+		case "entered":
+		{
+			// where in the shell's page, from where in the window's
+			const box = f.iframe.getBoundingClientRect();
+			const point = typeof m.x === "number" && typeof m.y === "number" ? { x: box.left + m.x, y: box.top + m.y } : null;
+			return void dispatchEvent(new CustomEvent(FRAME_ENTERED, { detail: { window: f.id, at: typeof m.at === "number" ? m.at : Date.now(), point } }));
+		}
 		case "ready":
 			return void queue(f, () => init(f));
 		case "change":
@@ -292,6 +306,7 @@ async function host(f: Frame, w: Win, m: FrameMessage, event: MessageEvent) {
 					apps: now.apps.filter((a) => !a.disabled).map((a) => ({ id: a.id, name: a.name, icon: a.icon, folder: a.folder, slots: a.slots, opens: a.opens, builtIn: a.builtIn })),
 					agents: now.agents.map((a) => ({ id: a.id, name: a.name })),
 					dnd: now.dnd,
+					machine: (now as { machine?: unknown }).machine ?? null,
 				};
 			},
 			person: async (patch) => {
@@ -319,6 +334,7 @@ async function host(f: Frame, w: Win, m: FrameMessage, event: MessageEvent) {
 				if (out.error) throw Object.assign(new Error(out.error.message ?? "That could not be done"), { code: out.error.code ?? "internal" });
 				return out;
 			},
+			chooseOnComputer: (opts) => chooseOnComputer(opts),
 			agents: () => (S.m?.agents ?? []).map((a) => ({ id: a.id, name: a.name, role: a.role, status: a.status, state: a.state, model: a.model, app: a.app ?? null, tasks: [...(a.tasks ?? [])] })),
 			models: () => (S.m?.providers ?? []).flatMap((p) => p.models),
 			watchWorkers: (on) => void (on ? watching.add(f.id) : watching.delete(f.id)),

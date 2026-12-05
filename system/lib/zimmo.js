@@ -407,6 +407,24 @@
 		const w = Math.max(1, innerWidth);
 		const height = Math.max(1, innerHeight);
 		const clone = document.documentElement.cloneNode(true);
+		// a canvas is copied empty: each is put back as a picture of what it shows now, at its size
+		// (the Canvas app's drawing, Photos, Preview's pages), before the scripts go
+		const liveCanvases = [...document.querySelectorAll("canvas")];
+		[...clone.querySelectorAll("canvas")].forEach((el, i) => {
+			const live = liveCanvases[i];
+			if (!live || !live.width || !live.height) return;
+			try {
+				const img = document.createElement("img");
+				img.setAttribute("src", live.toDataURL("image/png"));
+				for (const name of ["id", "class", "style"]) if (el.hasAttribute(name)) img.setAttribute(name, el.getAttribute(name));
+				const box = live.getBoundingClientRect();
+				img.style.width = `${box.width}px`;
+				img.style.height = `${box.height}px`;
+				el.replaceWith(img);
+			} catch {
+				// a canvas drawn with another site's pictures cannot be read: it stays empty
+			}
+		});
 		for (const el of clone.querySelectorAll("script, link[rel=stylesheet], iframe")) el.remove();
 		// what the person typed is state of the live page, not of its markup
 		const live = [...document.querySelectorAll("input, textarea")];
@@ -475,6 +493,25 @@
 	// cannot see into this page, and what it has open beside it (the composer, a menu) folds or
 	// closes when the person turns to something else.
 	addEventListener("pointerdown", () => post({ type: "pressed" }), { passive: true, capture: true });
+	// and that the pointer came into this page: the shell hears nothing of a pointer over a page that
+	// runs apart, so the dock and the composer it shows on hover would never learn the pointer left them
+	// (said on the pointer's moves, at most every 400 ms: a pointer that comes in does not always
+	// bring an "enter" with it, and a move is what is certain)
+	let saidEntered = 0;
+	addEventListener(
+		"pointermove",
+		(e) => {
+			// when the move happened, not when this page came to it: the shell's own moves are dated the same way
+			const at = performance.timeOrigin + e.timeStamp;
+			// at the page's own edge it is said at once, with where: the screen's edge may be there, and the
+			// dock with it
+			const edge = e.clientY >= innerHeight - 4 || e.clientX <= 3 || e.clientX >= innerWidth - 4;
+			if (!edge && at - saidEntered < 400) return;
+			saidEntered = at;
+			post({ type: "entered", at, x: e.clientX, y: e.clientY });
+		},
+		{ passive: true, capture: true },
+	);
 
 	// ── the summary and the snapshot, kept current ─────────────────────────────
 

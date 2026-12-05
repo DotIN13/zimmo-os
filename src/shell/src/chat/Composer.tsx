@@ -15,7 +15,7 @@ import { popover } from "../ui/popover.tsx";
 import { stateWords } from "./conversations.ts";
 import { Conversation } from "./Conversation.tsx";
 import { ModelMenu, ModeMenu, WhoMenu } from "./menus.tsx";
-import { MODES, agent, agents, ask, boxOpen, busy, chat, closeChat, dropFile, effortWord, fail, files, grow, modelLabel, parts, send, setBoxOpen, setField, shown, stop, text, typed, upload, wake } from "./talk.ts";
+import { MODES, agent, agents, ask, boxOpen, busy, chat, closeChat, openChat, toggleChat, dropFile, effortWord, fail, files, grow, modelLabel, parts, send, setBoxOpen, setField, shown, stop, text, typed, upload, wake } from "./talk.ts";
 import { FRAME_PRESS } from "../frames/frames.ts";
 
 type Offer = { kind: "command"; item: Command } | { kind: "agent"; item: Agent };
@@ -237,6 +237,7 @@ export function Composer() {
 				role="group"
 				aria-label="Composer"
 				ref={box}
+				onClick={() => setBoxOpen(true)}
 				onDragEnter={(e) => e.dataTransfer?.types.includes("Files") && (e.preventDefault(), setDropping(true))}
 				onDragOver={(e) => e.dataTransfer?.types.includes("Files") && (e.preventDefault(), setDropping(true))}
 				onDragLeave={() => setDropping(false)}
@@ -272,6 +273,14 @@ export function Composer() {
 							)}
 						</Show>
 					</button>
+					<button
+						class={["log-btn", { on: shown() }]}
+						aria-label={shown() ? "Hide the conversation" : "Show the conversation"}
+						aria-expanded={shown() ? "true" : "false"}
+						title={shown() ? "Hide the conversation (Escape)" : "Show the conversation"}
+						innerHTML={svg(shown() ? "chevron-down" : "history", 16)}
+						onClick={toggleChat}
+					/>
 					<textarea
 						ref={input}
 						rows="1"
@@ -281,6 +290,7 @@ export function Composer() {
 						placeholder={placeholder()}
 						onInput={onInput}
 						onFocus={() => (setBoxOpen(true), suggest())}
+						onPointerDown={() => !shown() && chat().items.length && openChat()}
 						onBlur={() => setTimeout(() => setSuggesting(false), 150)}
 						onKeyDown={keys}
 						onPaste={(e) => {

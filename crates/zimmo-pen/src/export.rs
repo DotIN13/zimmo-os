@@ -114,6 +114,12 @@ impl Writer<'_> {
 				let first = if count > 0 { esc(self.text(i + 6)) } else { "none".into() };
 				(first, 5 + count * 2, None)
 			}
+			5 => {
+				// SVG has no mesh: the first colour stands for it
+				let count = self.at(i + 3) as usize;
+				let first = if count > 0 { esc(self.text(i + 6)) } else { "none".into() };
+				(first, 4 + count * 3, None)
+			}
 			_ => ("none".into(), 4, Some((self.text(i + 1).to_owned(), self.at(i + 2) as u8, self.at(i + 3)))),
 		}
 	}
@@ -148,6 +154,9 @@ impl Writer<'_> {
 				i += 7;
 			} else if op == OPACITY {
 				self.alpha = self.at(i + 1);
+				i += 2;
+			} else if op == BACKDROP {
+				// an SVG cannot blur what lies under it: the backdrop is left sharp
 				i += 2;
 			} else if op == LAYER_BEGIN {
 				let (alpha, blur) = (self.at(i + 1), self.at(i + 2));
@@ -313,6 +322,7 @@ pub fn needs(list: &[f32], strings: &Strings) -> (Vec<String>, Vec<String>) {
 		0 => 2,
 		1 | 2 => 6 + at(i + 5) as usize * 2,
 		3 => 5 + at(i + 4) as usize * 2,
+		5 => 4 + at(i + 3) as usize * 3,
 		_ => {
 			let url = strings.get(at(i + 1)).to_owned();
 			if !images.contains(&url) {
@@ -328,7 +338,7 @@ pub fn needs(list: &[f32], strings: &Strings) -> (Vec<String>, Vec<String>) {
 			6
 		} else if op == MATRIX || op == RECT {
 			7
-		} else if op == OPACITY {
+		} else if op == OPACITY || op == BACKDROP {
 			2
 		} else if op == LAYER_BEGIN || op == ELLIPSE || op == PATH {
 			3

@@ -131,8 +131,9 @@ async function open(name: string, o: Json) {
 			PostToolUse: [{ hooks: [(hookInput: Json) => after(session, hookInput)] }],
 		},
 		// a shell command can write only in the agent's folders, so outside ask first it runs without a question
+		// the person chooses (Settings, Agents): off by default, commands run as in a terminal
 		sandbox: {
-			enabled: true,
+			enabled: o.sandbox?.enabled === true,
 			allowUnsandboxedCommands: false,
 			autoAllowBashIfSandboxed: o.sandbox?.autoAllowBash !== false,
 			filesystem: { allowWrite: o.sandbox?.allowWrite ?? [], denyRead: o.sandbox?.denyRead ?? [] },

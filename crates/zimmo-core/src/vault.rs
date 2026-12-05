@@ -27,7 +27,7 @@ use crate::can::{holds, Actor};
 use crate::core::Inner;
 use crate::error::{ZError, ZResult};
 use crate::sealed::{open, seal};
-use crate::util::{clip, now, random_bytes, Rec};
+use crate::util::{clip, now, random_bytes, write_private, Rec};
 use base64::Engine;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -40,7 +40,8 @@ pub const KNOWN: [(&str, &str, &str, &str, &str); 6] = [
 	("anthropic", "Anthropic", "api.anthropic.com", "x-api-key", ""),
 	("elevenlabs", "ElevenLabs", "api.elevenlabs.io", "xi-api-key", ""),
 	// (as Cartesia's own apps send it, from its version 2026-08-14; also in a socket's handshake)
-	("cartesia", "Cartesia", "api.cartesia.ai", "authorization", "Bearer "),
+	// (every Cartesia host: its voices' preview clips come from files.cartesia.ai)
+	("cartesia", "Cartesia", "*.cartesia.ai", "authorization", "Bearer "),
 	("github", "GitHub", "api.github.com", "authorization", "Bearer "),
 ];
 
@@ -83,23 +84,6 @@ fn wrapping_key(password: &str, salt: &str) -> ZResult<[u8; 32]> {
 	Ok(out)
 }
 
-pub(crate) fn write_private(file: &PathBuf, bytes: &[u8]) -> std::io::Result<()> {
-	let part = file.with_extension("part");
-	{
-		let mut options = std::fs::OpenOptions::new();
-		options.create(true).write(true).truncate(true);
-		#[cfg(unix)]
-		{
-			use std::os::unix::fs::OpenOptionsExt;
-			options.mode(0o600);
-		}
-		use std::io::Write;
-		let mut out = options.open(&part)?;
-		out.write_all(bytes)?;
-		out.sync_all()?;
-	}
-	std::fs::rename(&part, file)
-}
 
 fn name_ok(name: &str) -> bool {
 	let mut chars = name.chars();
@@ -110,6 +94,19 @@ fn name_ok(name: &str) -> bool {
 fn host_ok(host: &str) -> bool {
 	let name = host.strip_prefix("*.").unwrap_or(host);
 	name.len() <= 253 && name.contains('.') && !name.starts_with('.') && !name.ends_with('.') && !name.contains("..") && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '.')
+}
+
+/// A known key's hosts as they were once given by default, and what that default is now: a key
+/// kept with the old default goes where the new one does (the person never chose the old one).
+const WIDENED: &[(&str, &str, &str)] = &[("cartesia", "api.cartesia.ai", "*.cartesia.ai")];
+
+/// The hosts a kept key goes to: as kept, or a known key's widened default.
+fn hosts_of(name: &str, entry: &Value) -> Vec<String> {
+	let hosts = entry.strings("hosts");
+	match WIDENED.iter().find(|(n, old, _)| *n == name && hosts.len() == 1 && hosts[0] == *old) {
+		Some((_, _, now)) => vec![now.to_string()],
+		None => hosts,
+	}
 }
 
 fn host_matches(pattern: &str, host: &str) -> bool {
@@ -259,7 +256,7 @@ impl Inner {
 					.collect();
 				let said: Vec<Value> = e.obj("apps").into_iter().flatten().filter(|(id, _)| !asks.iter().any(|a| a.s("id") == id.as_str())).map(|(id, v)| json!({ "id": id, "name": app_name(id), "said": v })).collect();
 				let apps = [asks, said].concat();
-				json!({ "name": name, "label": e.opt_s("label").unwrap_or(name), "hosts": e["hosts"], "attach": how, "created": e["created"], "changed": e["changed"], "apps": apps })
+				json!({ "name": name, "label": e.opt_s("label").unwrap_or(name), "hosts": hosts_of(name, e), "attach": how, "created": e["created"], "changed": e["changed"], "apps": apps })
 			})
 			.collect();
 		keys.sort_by(|a, b| a.s("label").to_lowercase().cmp(&b.s("label").to_lowercase()));
@@ -386,7 +383,7 @@ impl Inner {
 			.iter()
 			.filter_map(|c| c.strip_prefix("secret:"))
 			.filter(|name| *name != "*")
-			.map(|name| json!({ "name": name, "there": self.vault.entry(name).is_some(), "open": self.vault.is_open(), "hosts": self.vault.entry(name).map(|e| e["hosts"].clone()).unwrap_or(json!([])) }))
+			.map(|name| json!({ "name": name, "there": self.vault.entry(name).is_some(), "open": self.vault.is_open(), "hosts": self.vault.entry(name).map(|e| json!(hosts_of(name, e))).unwrap_or(json!([])) }))
 			.collect()
 	}
 
@@ -401,8 +398,9 @@ impl Inner {
 			return Err(ZError::no_capability(format!("{subject_name} does not hold secret:{}; its manifest must ask for it", clip(name, 40))).with("capability", json!(format!("secret:{}", clip(name, 40)))));
 		}
 		let Some(entry) = self.vault.entry(name).cloned() else { return Err(ZError::new("needs_person", format!("There is no key named \"{name}\" yet. The person adds it in Settings, Keys"))) };
-		if !entry.strings("hosts").iter().any(|h| host_matches(h, host)) {
-			return Err(ZError::no_capability(format!("The key \"{name}\" is not for {host}. It goes only to {}", entry.strings("hosts").join(", "))));
+		let hosts = hosts_of(name, &entry);
+		if !hosts.iter().any(|h| host_matches(h, host)) {
+			return Err(ZError::no_capability(format!("The key \"{name}\" is not for {host}. It goes only to {}", hosts.join(", "))));
 		}
 		if !sealed_line {
 			return Err(ZError::no_capability(format!("The key \"{name}\" goes out only over https")));
@@ -564,6 +562,16 @@ mod tests {
 		assert!(!open_file.exists(), "the file that kept it open is gone");
 		world.core.with(|inner| inner.vault = Vault::load(&inner.root.join(".zimmo")));
 		assert!(!world.core.with(|inner| inner.vault.is_open()));
+	}
+
+	#[test]
+	fn a_known_key_kept_with_an_old_default_goes_where_the_new_one_does() {
+		let old = json!({ "hosts": ["api.cartesia.ai"] });
+		assert_eq!(hosts_of("cartesia", &old), vec!["*.cartesia.ai".to_string()]);
+		assert!(host_matches(&hosts_of("cartesia", &old)[0], "files.cartesia.ai"));
+		let chosen = json!({ "hosts": ["api.cartesia.ai", "x.example"] });
+		assert_eq!(hosts_of("cartesia", &chosen).len(), 2, "hosts the person chose stay as they are");
+		assert_eq!(hosts_of("other", &old), vec!["api.cartesia.ai".to_string()]);
 	}
 
 	#[test]

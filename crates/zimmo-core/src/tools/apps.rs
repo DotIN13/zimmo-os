@@ -55,7 +55,13 @@ fn actions(inner: &mut Inner, _: &Actor, args: &Value, _: &Ctx) -> ZResult<Value
 		action.insert("input".into(), def.get("input").filter(|i| !i.is_null()).cloned().unwrap_or(json!({})));
 		out.insert(name.clone(), Value::Object(action));
 	}
-	Ok(json!({ "app": app.app_ref(), "actions": out, "schema": app.schema }))
+	// the skills it brings: how to work in it well (skill_read { name })
+	let skills = crate::tools::skills::names_of_app(&app);
+	let mut answer = json!({ "app": app.app_ref(), "actions": out, "schema": app.schema });
+	if !skills.is_empty() {
+		answer["skills"] = json!(skills);
+	}
+	Ok(answer)
 }
 
 /// What an agent reads before it makes an app: the guide, and the starter app's files to copy.

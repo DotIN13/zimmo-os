@@ -1684,7 +1684,7 @@
 		{
 			"name": "skill_list",
 			"group": "skill",
-			"about": "The skills: what to read to work well on this desktop, each with when to read it. Start with the one named `first`.",
+			"about": "The skills: what to read to work well on this desktop, each with when to read it: the system's, then those the apps bring (each says its app and who made it). Start with the one named `first`.",
 			"verb": "app.read",
 			"who": "any",
 			"keyless": false,
@@ -1703,7 +1703,7 @@
 		{
 			"name": "skill_read",
 			"group": "skill",
-			"about": "One skill's text: how to do one kind of work here (helping on the desktop, files and windows, stateful pages, making an app, the kit of styles, the page bridge, the workers, the network and keys). With no name, the index.",
+			"about": "One skill's text: how to do one kind of work here (helping on the desktop, files and windows, stateful pages, making an app, the kit of styles, the page bridge, the workers, the network and keys), or one an app brings for working in it (the Canvas's design and tools). With no name, the index. With a page, one of the pages the skill lists.",
 			"verb": "app.read",
 			"who": "any",
 			"keyless": false,
@@ -1714,6 +1714,10 @@
 					"name": {
 						"type": "string",
 						"description": "The skill's name, as skill_list gives it. Left out: desktop, the index."
+					},
+					"page": {
+						"type": "string",
+						"description": "One of the pages the skill lists beside its text, such as guide/screens.md"
 					},
 					"task": {
 						"type": "string",

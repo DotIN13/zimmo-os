@@ -13,8 +13,10 @@
 //! - `tools`: every call an agent or the shell makes
 //! - `mcp`, `http`: the doors
 
+#[cfg(feature = "desktop")]
 pub mod agents;
 pub mod apps;
+#[cfg(feature = "desktop")]
 pub mod backends;
 pub mod blind;
 pub mod can;
@@ -27,23 +29,51 @@ pub mod events;
 pub mod guest;
 pub mod http;
 pub mod live;
+#[cfg(feature = "desktop")]
+pub mod machine;
 pub mod mcp;
+#[cfg(feature = "desktop")]
 pub mod net;
 pub mod notices;
 pub mod pack;
 pub mod pdf;
 pub mod packages;
+#[cfg(feature = "desktop")]
 pub mod private;
 pub mod relay;
 pub mod sealed;
 pub mod seed;
 pub mod sessions;
+#[cfg(feature = "desktop")]
 pub mod shares;
 pub mod store;
 pub mod tasks;
 pub mod tools;
+#[cfg(not(feature = "desktop"))]
+mod off;
+#[cfg(not(feature = "desktop"))]
+pub use off::{agents, backends, shares};
 pub mod util;
+#[cfg(feature = "desktop")]
 pub mod vault;
 
 pub use crate::core::{Core, Inner};
+
+/// Is Zimmo Cloud's code built into this program? Only `zimmo-cloud` should have it; a
+/// `zimmod` built in one go with `zimmo-cloud` gets it too (cargo joins the features of what
+/// it builds together), and says so when it starts.
+pub const HAS_CLOUD: bool = cfg!(feature = "cloud");
+
+static IS_CLOUD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Said once by `zimmo-cloud` before it serves: only then do the cloud's doors answer, so a
+/// `zimmod` that carries the cloud's code by accident still never acts as a cloud.
+pub fn be_cloud() {
+	IS_CLOUD.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// Is this program Zimmo Cloud?
+pub fn is_cloud() -> bool {
+	HAS_CLOUD && IS_CLOUD.load(std::sync::atomic::Ordering::SeqCst)
+}
 pub use crate::error::{ZError, ZResult};
