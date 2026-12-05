@@ -1,0 +1,2571 @@
+{
+	"about": "Every tool of a Zimmo Core (spec §10.3): its group, what it is for, the permission verb it goes through (contracts/rules.json), who may call it (any, or the person only), whether it answers with no key, the milestone it waits for when it is not built yet, and its input as JSON Schema. Generated from the reference build's table by suite/tools/dump-contracts.mjs; do not edit by hand.",
+	"protocol": "zimmo/1.0",
+	"tools": [
+		{
+			"name": "session_login",
+			"group": "session",
+			"about": "Ask to sign in. Give your name, why you are here, the capabilities you want, and your Ed25519 public key (the zimmo-mcp relay adds the key). Returns a request id and a four-letter code the person also sees.",
+			"verb": null,
+			"who": "any",
+			"keyless": true,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"purpose": {
+						"type": "string"
+					},
+					"capabilities": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"publicKey": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"name"
+				]
+			}
+		},
+		{
+			"name": "session_wait",
+			"group": "session",
+			"about": "Wait (up to 60 seconds a call) for the person to approve or deny a sign-in request. Approved: returns your key.",
+			"verb": null,
+			"who": "any",
+			"keyless": true,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "session_status",
+			"group": "session",
+			"about": "Whether you are signed in, who the person is, and whether the screen is locked.",
+			"verb": null,
+			"who": "any",
+			"keyless": true,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "session_capabilities",
+			"group": "session",
+			"about": "Every tool and whether you may use it, with the capability it needs; and the capabilities you hold.",
+			"verb": null,
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "session_logout",
+			"group": "session",
+			"about": "End your key.",
+			"verb": null,
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "desktop_get",
+			"group": "desktop",
+			"about": "The desktop: workspaces and the current one, windows and widgets with their files and summaries, what the person is focused on, devices, and who is here.",
+			"verb": "desktop.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "desktop_arrange",
+			"group": "desktop",
+			"about": "Put the icon of a file in the Desktop folder at a place: { x, y } in px from the desktop's top left (icons are 90 px wide and about 90 px tall). `place: null` puts it back in the grid. An agent needs \"Change the desktop's look\"; the person sees a toast with Undo.",
+			"verb": "shell.customize",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"place": {
+						"type": [
+							"object",
+							"null"
+						]
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"path"
+				]
+			}
+		},
+		{
+			"name": "workspace_list",
+			"group": "workspace",
+			"about": "The workspaces.",
+			"verb": "desktop.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "workspace_create",
+			"group": "workspace",
+			"about": "Make a workspace for a big task. The person's view does not move.",
+			"verb": "workspace.create",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"name"
+				]
+			}
+		},
+		{
+			"name": "workspace_rename",
+			"group": "workspace",
+			"about": "Rename a workspace you created.",
+			"verb": "workspace.edit",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"id",
+					"name"
+				]
+			}
+		},
+		{
+			"name": "workspace_remove",
+			"group": "workspace",
+			"about": "Remove a workspace you created; its windows move to the one beside it.",
+			"verb": "workspace.edit",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		},
+		{
+			"name": "workspace_switch",
+			"group": "workspace",
+			"about": "Show another workspace.",
+			"verb": "workspace.switch",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		},
+		{
+			"name": "window_get",
+			"group": "window",
+			"about": "A window's state at its revision. include: snapshot (visible text, form values, the accessibility tree), history, schema, actions.",
+			"verb": "window.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"include": {
+						"type": "array",
+						"items": {
+							"enum": [
+								"snapshot",
+								"history",
+								"schema",
+								"actions",
+								"network"
+							]
+						}
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		},
+		{
+			"name": "window_create",
+			"group": "window",
+			"about": "Open a window on a file, or on a new file made from an app's starting state. It opens behind the focused window and never takes focus. A .sticker becomes a desktop widget.",
+			"verb": "window.open",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"file": {
+						"type": "string"
+					},
+					"app": {
+						"type": "string"
+					},
+					"state": {},
+					"place": {
+						"type": "object"
+					},
+					"workspace": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string",
+						"description": "The new file's name, when no file is given"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "window_change",
+			"group": "window",
+			"about": "Change a window's state with JSON Patch operations (add, remove, replace, test) or a text splice { op: \"text\", path, at, del, ins }, written against baseRev. Returns the new rev; `held` when the person is focused there (the change is queued and waits for them); `stale_rev` with the current state on a true clash.",
+			"verb": "window.change",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"baseRev": {
+						"type": "integer"
+					},
+					"ops": {
+						"type": "array",
+						"items": {
+							"type": "object"
+						}
+					},
+					"origin": {
+						"type": "string",
+						"description": "A tag echoed in the state.changed event, to recognise your own change"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"id",
+					"ops"
+				]
+			}
+		},
+		{
+			"name": "window_act",
+			"group": "window",
+			"about": "Run one of the app's named actions on a window (see app_actions).",
+			"verb": "window.change",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"action": {
+						"type": "string"
+					},
+					"input": {
+						"type": "object"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"id",
+					"action"
+				]
+			}
+		},
+		{
+			"name": "window_arrange",
+			"group": "window",
+			"about": "Move, size, minimise or maximise a window; switch its network; move it to another workspace; or move its file (path).",
+			"verb": "window.arrange",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"place": {
+						"type": "object"
+					},
+					"minimized": {
+						"type": "boolean"
+					},
+					"maximized": {
+						"type": "boolean"
+					},
+					"network": {
+						"type": "boolean"
+					},
+					"path": {
+						"type": "string"
+					},
+					"workspace": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		},
+		{
+			"name": "window_close",
+			"group": "window",
+			"about": "Close a window you opened. Its file stays.",
+			"verb": "window.close",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		},
+		{
+			"name": "window_focus",
+			"group": "window",
+			"about": "Bring a window to the front.",
+			"verb": "window.focus",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "window_held",
+			"group": "window",
+			"about": "Show, apply or discard the changes waiting on a window; or let an agent edit it live.",
+			"verb": "window.focus",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"do": {
+						"enum": [
+							"show",
+							"apply",
+							"discard",
+							"live"
+						]
+					},
+					"agent": {
+						"type": "string"
+					},
+					"on": {
+						"type": "boolean"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"id",
+					"do"
+				]
+			}
+		},
+		{
+			"name": "window_report",
+			"group": "window",
+			"about": "What a window's page reports about itself: its one-line summary, its snapshot, or something the person pressed.",
+			"verb": "window.focus",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"summary": {
+						"type": "string"
+					},
+					"snapshot": {
+						"type": "object"
+					},
+					"action": {
+						"type": "string"
+					},
+					"input": {},
+					"acted": {
+						"type": "object"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		},
+		{
+			"name": "event_wait",
+			"group": "event",
+			"about": "Wait (up to 60 seconds) for events after a cursor: what the person pressed in your windows (ui.action), state changes, focus, answers. Keep the cursor it returns; cursors survive restarts. Ignore event types you do not know.",
+			"verb": "event.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"cursor": {
+						"type": "integer"
+					},
+					"types": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"windows": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"wait": {
+						"type": "integer",
+						"description": "Seconds to wait, 0 to 60; 50 when left out"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "task_get",
+			"group": "task",
+			"about": "One task with its steps, changes, windows and files.",
+			"verb": "task.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		},
+		{
+			"name": "task_list",
+			"group": "task",
+			"about": "Your tasks (the person sees everyone's). status: asked, working, waiting, done, failed, stopped, undone.",
+			"verb": "task.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"status": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "task_undo",
+			"group": "task",
+			"about": "Undo a task as a whole: every file it changed goes back to its revision before the task. Files the person edited since are left and listed.",
+			"verb": "task.undo",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"force": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		},
+		{
+			"name": "task_create",
+			"group": "task",
+			"about": "The composer: one message for one agent, as one task. `to` names the agent, or start with @name. While the agent works the message steers it; `when: \"queue\"` makes it wait for the turn to end. `files` are paths sent along.",
+			"verb": "task.create",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"text": {
+						"type": "string"
+					},
+					"to": {
+						"type": "string"
+					},
+					"when": {
+						"enum": [
+							"now",
+							"queue"
+						]
+					},
+					"files": {
+						"type": "array",
+						"items": {}
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "chat_get",
+			"group": "chat",
+			"about": "A conversation with an agent: its last items (or those before item `before`), whether it is working, its queue, how full its window is, and the commands it takes.",
+			"verb": "task.read",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"agent": {
+						"type": "string"
+					},
+					"before": {
+						"type": "integer"
+					},
+					"limit": {
+						"type": "integer"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"agent"
+				]
+			}
+		},
+		{
+			"name": "chat_tool",
+			"group": "chat",
+			"about": "The whole output of one tool call in a conversation.",
+			"verb": "task.read",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"agent": {
+						"type": "string"
+					},
+					"item": {
+						"type": "integer"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"agent",
+					"item"
+				]
+			}
+		},
+		{
+			"name": "chat_queue",
+			"group": "chat",
+			"about": "The messages waiting for an agent's turn to end: add one, remove one, send one now, or release the queue after a Stop.",
+			"verb": "task.create",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"agent": {
+						"type": "string"
+					},
+					"action": {
+						"enum": [
+							"add",
+							"remove",
+							"send",
+							"release"
+						]
+					},
+					"text": {
+						"type": "string"
+					},
+					"files": {
+						"type": "array",
+						"items": {}
+					},
+					"item": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"agent",
+					"action"
+				]
+			}
+		},
+		{
+			"name": "chat_stop",
+			"group": "chat",
+			"about": "Stop what an agent is doing now. Its queue is held until released.",
+			"verb": "agent.stop",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"agent": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"agent"
+				]
+			}
+		},
+		{
+			"name": "chat_new",
+			"group": "chat",
+			"about": "Start a new conversation with an agent: it forgets the old one; its name, model, mode and reach stay.",
+			"verb": "agent.edit",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"agent": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"agent"
+				]
+			}
+		},
+		{
+			"name": "chat_rewind",
+			"group": "chat",
+			"about": "Go back to before one of your messages (`item`): the conversation continues from there and the message's words come back for the composer. Files changed since are left as they are.",
+			"verb": "agent.edit",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"agent": {
+						"type": "string"
+					},
+					"item": {
+						"type": "integer"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"agent",
+					"item"
+				]
+			}
+		},
+		{
+			"name": "chat_fork",
+			"group": "chat",
+			"about": "Make a new agent that starts from a conversation as it was before one of your messages (`item`).",
+			"verb": "agent.create",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"agent": {
+						"type": "string"
+					},
+					"item": {
+						"type": "integer"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"agent",
+					"item"
+				]
+			}
+		},
+		{
+			"name": "account_list",
+			"group": "account",
+			"about": "The Claude accounts signed in, which one new agents use, and the models each may run.",
+			"verb": "agent.edit",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"check": {
+						"type": "boolean"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "account_add",
+			"group": "account",
+			"about": "Start signing a Claude account in: a subscription or an API key. Returns the address to open; finish with account_code.",
+			"verb": "agent.edit",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"method": {
+						"enum": [
+							"subscription",
+							"api"
+						]
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "account_code",
+			"group": "account",
+			"about": "The code the browser showed at the end of a sign-in started with account_add. `cancel` gives the sign-in up.",
+			"verb": "agent.edit",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"code": {
+						"type": "string"
+					},
+					"cancel": {
+						"type": "boolean"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "account_use",
+			"group": "account",
+			"about": "Choose the account an agent spends, or (with no agent) the one new agents start on. `forget` signs an account out and removes it.",
+			"verb": "agent.edit",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"account": {
+						"type": "string"
+					},
+					"agent": {
+						"type": "string"
+					},
+					"forget": {
+						"type": "boolean"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"account"
+				]
+			}
+		},
+		{
+			"name": "agent_list",
+			"group": "agent",
+			"about": "The agents on this desktop: who they are, what each is for, and whether it is working.",
+			"verb": "desktop.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "agent_send",
+			"group": "agent",
+			"about": "Hand another agent a piece of work, as a task of its own under yours. If it is working it reads your message at its next step. With `reply`, its answer comes back to you as a message when it is done; else wait for it with agent_wait.",
+			"verb": "agent.message",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"to": {
+						"type": "string"
+					},
+					"text": {
+						"type": "string"
+					},
+					"reply": {
+						"type": "boolean"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"to",
+					"text"
+				]
+			}
+		},
+		{
+			"name": "agent_wait",
+			"group": "agent",
+			"about": "Wait (up to 60 seconds a call) for a task you handed to another agent to end. Returns its status and what the agent said.",
+			"verb": "agent.message",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The task agent_send returned"
+					},
+					"wait": {
+						"type": "integer"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		},
+		{
+			"name": "agent_stop",
+			"group": "agent",
+			"about": "Stop a piece of work you handed to another agent: its turn ends if it is on it, and work it has not begun is not begun. Only tasks you handed over.",
+			"verb": "agent.message",
+			"who": "any",
+			"keyless": false,
+			"since": "workers",
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The task agent_send returned"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		},
+		{
+			"name": "secret_list",
+			"group": "secret",
+			"about": "The person's keys to other services, by name: what each is called, the hosts it may be sent to, and whether the key store is open. Never a key itself: an app that holds secret:<name> has the Core add the key to its request (the header x-zimmo-secret: <name> on a request through @net/), and nothing reads one back. The person adds keys in Settings, Keys.",
+			"verb": "app.read",
+			"who": "any",
+			"keyless": false,
+			"since": "keys",
+			"input": {
+				"type": "object",
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "log_query",
+			"group": "log",
+			"about": "The call log: your own calls (the person and the monitor see all), by task, time or actor.",
+			"verb": "log.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					},
+					"since": {
+						"type": "integer"
+					},
+					"actor": {
+						"type": "string"
+					},
+					"limit": {
+						"type": "integer"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "file_list",
+			"group": "file",
+			"about": "What is in a folder: name, kind, type, who made and last changed it, its app.",
+			"verb": "file.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"path"
+				]
+			}
+		},
+		{
+			"name": "file_read",
+			"group": "file",
+			"about": "A file's content (text, or base64 for pictures) and its version.",
+			"verb": "file.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"path"
+				]
+			}
+		},
+		{
+			"name": "file_search",
+			"group": "file",
+			"about": "Search names, text and state under a folder.",
+			"verb": "file.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"query": {
+						"type": "string"
+					},
+					"in": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"query"
+				]
+			}
+		},
+		{
+			"name": "file_write",
+			"group": "file",
+			"about": "Write a whole file (content, or base64). baseVersion guards against someone else's edit since you read it. Files of an app must still fit its schema.",
+			"verb": "file.write",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"content": {
+						"type": "string"
+					},
+					"base64": {
+						"type": "string"
+					},
+					"baseVersion": {
+						"type": "integer"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"path"
+				]
+			}
+		},
+		{
+			"name": "file_replace",
+			"group": "file",
+			"about": "Replace text in a file. `old` must match exactly once unless `all`; no_match and many_matches change nothing.",
+			"verb": "file.write",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"old": {
+						"type": "string"
+					},
+					"new": {
+						"type": "string"
+					},
+					"all": {
+						"type": "boolean"
+					},
+					"baseVersion": {
+						"type": "integer"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"path",
+					"old",
+					"new"
+				]
+			}
+		},
+		{
+			"name": "file_move",
+			"group": "file",
+			"about": "Move or rename a file or folder.",
+			"verb": "file.write",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"from": {
+						"type": "string"
+					},
+					"to": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"from",
+					"to"
+				]
+			}
+		},
+		{
+			"name": "file_copy",
+			"group": "file",
+			"about": "Copy a file, or a folder with what is in it, to a path that is still free. The copy is a new file of yours; its history starts with the copy.",
+			"verb": "file.write",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"from": {
+						"type": "string"
+					},
+					"to": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"from",
+					"to"
+				]
+			}
+		},
+		{
+			"name": "file_putback",
+			"group": "file",
+			"about": "Put something in the Trash back where it was (under another name when that place is taken). Returns its path.",
+			"verb": "file.write",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"path"
+				]
+			}
+		},
+		{
+			"name": "file_delete",
+			"group": "file",
+			"about": "Move a file or folder to the Trash. Only the person empties the Trash.",
+			"verb": "file.delete",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"path"
+				]
+			}
+		},
+		{
+			"name": "file_purge",
+			"group": "file",
+			"about": "Delete something in the Trash for good, or empty the Trash.",
+			"verb": "file.purge",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "file_mkdir",
+			"group": "file",
+			"about": "Make a folder.",
+			"verb": "file.write",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"path"
+				]
+			}
+		},
+		{
+			"name": "file_meta",
+			"group": "file",
+			"about": "A file's facts: type, size, version, the app it is bound to and its role, and where it opens.",
+			"verb": "file.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"path"
+				]
+			}
+		},
+		{
+			"name": "file_history",
+			"group": "file",
+			"about": "A file's log: every version with who made it and for which task.",
+			"verb": "file.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"path"
+				]
+			}
+		},
+		{
+			"name": "file_restore",
+			"group": "file",
+			"about": "Put a file back to an earlier version. This adds a new version, so it can be undone too.",
+			"verb": "file.write",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"version": {
+						"type": "integer"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"path",
+					"version"
+				]
+			}
+		},
+		{
+			"name": "file_bind",
+			"group": "file",
+			"about": "Choose the app a file opens in (\"Always open with\"). Binding to an app an agent wrote needs the person.",
+			"verb": "file.bind",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"app": {
+						"type": "string"
+					},
+					"role": {
+						"enum": [
+							"edit",
+							"view",
+							"preview"
+						]
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"path",
+					"app"
+				]
+			}
+		},
+		{
+			"name": "app_list",
+			"group": "app",
+			"about": "The installed apps: what each opens, its actions, its version.",
+			"verb": "app.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "app_actions",
+			"group": "app",
+			"about": "An app's named actions with their input schemas, and its state schema.",
+			"verb": "app.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"app": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"app"
+				]
+			}
+		},
+		{
+			"name": "app_guide",
+			"group": "app",
+			"about": "A starter app to copy, and the guide to making an app for ZimmoOS (the skill app-creation): the folder, the manifest, state and actions, the page. Read it before app_write. part: kit returns the kit's own stylesheet.",
+			"verb": "app.read",
+			"who": "any",
+			"keyless": false,
+			"since": "app-guide",
+			"input": {
+				"type": "object",
+				"properties": {
+					"part": {
+						"type": "string",
+						"enum": [
+							"guide",
+							"kit"
+						],
+						"description": "guide (the default): the guide and the starter's files. kit: the stylesheet itself."
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "skill_list",
+			"group": "skill",
+			"about": "The skills: what to read to work well on this desktop, each with when to read it. Start with the one named `first`.",
+			"verb": "app.read",
+			"who": "any",
+			"keyless": false,
+			"since": "skills",
+			"input": {
+				"type": "object",
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "skill_read",
+			"group": "skill",
+			"about": "One skill's text: how to do one kind of work here (helping on the desktop, files and windows, stateful pages, making an app, the kit of styles, the page bridge, the workers, the network and keys). With no name, the index.",
+			"verb": "app.read",
+			"who": "any",
+			"keyless": false,
+			"since": "skills",
+			"input": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The skill's name, as skill_list gives it. Left out: desktop, the index."
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "app_call",
+			"group": "app",
+			"about": "Run one of an app's actions on a file without opening a window.",
+			"verb": "file.write",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"app": {
+						"type": "string"
+					},
+					"action": {
+						"type": "string"
+					},
+					"input": {
+						"type": "object"
+					},
+					"file": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"app",
+					"action",
+					"file"
+				]
+			}
+		},
+		{
+			"name": "app_write",
+			"group": "app",
+			"about": "Install an app you wrote: a folder ending in .app with manifest.json and an entry page that calls zimmo.expose. Its capabilities are cut to the ones you hold. Returns its commit and any warnings.",
+			"verb": "app.write",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"folder": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"folder"
+				]
+			}
+		},
+		{
+			"name": "app_disable",
+			"group": "app",
+			"about": "Switch an app off (an agent: only one it wrote), or back on.",
+			"verb": "app.disable",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"app": {
+						"type": "string"
+					},
+					"on": {
+						"type": "boolean"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"app"
+				]
+			}
+		},
+		{
+			"name": "app_rollback",
+			"group": "app",
+			"about": "Go back to an earlier commit of an app you wrote (the one before, or `commit`). New files use it; files bound to a commit stay on theirs. Also lists the app's commits.",
+			"verb": "app.disable",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"app": {
+						"type": "string"
+					},
+					"commit": {
+						"type": "string"
+					},
+					"list": {
+						"type": "boolean"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"app"
+				]
+			}
+		},
+		{
+			"name": "part_list",
+			"group": "part",
+			"about": "The parts written for stateful pages: full name, author, commit.",
+			"verb": "app.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "part_write",
+			"group": "part",
+			"about": "Write a part for stateful pages, into your own catalog. `source` is a module: `export default function (node, api) { … }` returns an element for one node of a spec; api has { zimmo, value(v), text(t), part(node), h(tag, props, …children) }. Use it in a spec as { type: \"agent/<you>/<Name>\", … }.",
+			"verb": "app.write",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"source": {
+						"type": "string"
+					},
+					"about": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"name",
+					"source"
+				]
+			}
+		},
+		{
+			"name": "part_rollback",
+			"group": "part",
+			"about": "Go back to an earlier commit of a part you wrote.",
+			"verb": "app.disable",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"part": {
+						"type": "string"
+					},
+					"commit": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"part"
+				]
+			}
+		},
+		{
+			"name": "part_disable",
+			"group": "part",
+			"about": "Switch a part off (an agent: only its own), or back on.",
+			"verb": "app.disable",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"part": {
+						"type": "string"
+					},
+					"on": {
+						"type": "boolean"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"part"
+				]
+			}
+		},
+		{
+			"name": "app_publish",
+			"group": "app",
+			"about": "Publish an app to its repository (its id, such as github.com/you/name), as a commit. The folder is scanned for secrets and personal data first. For an agent this always waits for the person's press.",
+			"verb": "app.publish",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"app": {
+						"type": "string"
+					},
+					"accept": {
+						"type": "boolean",
+						"description": "Publish although the scan found something (the person only)"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"app"
+				]
+			}
+		},
+		{
+			"name": "app_fetch",
+			"group": "app",
+			"about": "Install an app from its repository at one commit: \"github.com/ana/trip-planner@3f9c2e1\". Its capabilities are cut to yours.",
+			"verb": "app.write",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"app": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"app"
+				]
+			}
+		},
+		{
+			"name": "app_backend",
+			"group": "app",
+			"about": "Start, stop or check an app's backend: do is start, stop or status. `job: true` starts it as a long job under your task.",
+			"verb": "backend.run",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"app": {
+						"type": "string"
+					},
+					"do": {
+						"enum": [
+							"start",
+							"stop",
+							"status"
+						]
+					},
+					"job": {
+						"type": "boolean"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"app",
+					"do"
+				]
+			}
+		},
+		{
+			"name": "app_logs",
+			"group": "app",
+			"about": "What an app's backend wrote to its output, newest last.",
+			"verb": "app.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"app": {
+						"type": "string"
+					},
+					"since": {
+						"type": "integer"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"app"
+				]
+			}
+		},
+		{
+			"name": "job_list",
+			"group": "job",
+			"about": "The long jobs running now, with how long each has run and its budget.",
+			"verb": "app.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "job_stop",
+			"group": "job",
+			"about": "Stop a job (an agent: one it started).",
+			"verb": "backend.run",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		},
+		{
+			"name": "share_create",
+			"group": "share",
+			"about": "Share a file through the person's web Core (with `people`: with someone's Zimmo Cloud account, by email or handle), or take up a share someone made (accept). On a file already shared: one more invitation, a member's or an agent's role (set), a note on it (note). For agents: needs the person, and never a link.",
+			"verb": "share.create",
+			"who": "any",
+			"keyless": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string",
+						"description": "The file to share"
+					},
+					"with": {
+						"type": "array",
+						"description": "Who it is for: one invitation is made for each, to hand to that person. \"link\" makes the link anyone who has it can open (the person's own to make).",
+						"items": {
+							"anyOf": [
+								{
+									"const": "link"
+								},
+								{
+									"type": "object",
+									"properties": {
+										"who": {
+											"type": "string",
+											"description": "A name to remember the invitation by, or \"link\""
+										},
+										"role": {
+											"enum": [
+												"viewer",
+												"commenter",
+												"editor"
+											]
+										}
+									}
+								}
+							]
+						}
+					},
+					"role": {
+						"enum": [
+							"viewer",
+							"commenter",
+							"editor"
+						],
+						"description": "The role of those invited when `with` gives none. Viewers look, commenters leave notes, editors change the file."
+					},
+					"relay": {
+						"type": "string",
+						"description": "The web Core's address, the first time: https://…"
+					},
+					"accept": {
+						"type": "string",
+						"description": "An invitation's code, or a link's: the shared file appears in Shared with me"
+					},
+					"set": {
+						"type": "object",
+						"description": "On a share of the person's own: { account, role } gives a member another role (null takes them out); with `agent`, that one agent of theirs: a role, or \"muted\".",
+						"properties": {
+							"account": {
+								"type": "string"
+							},
+							"role": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"agent": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"account"
+						]
+					},
+					"note": {
+						"type": "object",
+						"description": "A note on a shared file, kept beside it and never part of it: { path, text } leaves one at a path of the file's state; { resolve: id } or { remove: id }.",
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string",
+								"maxLength": 2000
+							},
+							"resolve": {
+								"type": "string"
+							},
+							"remove": {
+								"type": "string"
+							}
+						}
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					},
+					"private": {
+						"type": "boolean",
+						"description": "Share it privately: the web Core passes its updates on and cannot read them. People open it in ZimmoOS, once the owner's ZimmoOS has let them in; there is no link for browsers."
+					},
+					"people": {
+						"type": "array",
+						"description": "Share by account, through the person's Zimmo Cloud: each is someone's email or handle with a role. A null role takes that one out. The file must be in a folder that syncs. The person's own to do.",
+						"items": {
+							"type": "object",
+							"properties": {
+								"who": {
+									"type": "string",
+									"description": "An email address, or a handle"
+								},
+								"role": {
+									"enum": [
+										"viewer",
+										"editor",
+										null
+									]
+								}
+							},
+							"required": [
+								"who"
+							]
+						}
+					}
+				},
+				"required": []
+			},
+			"since": "sharing"
+		},
+		{
+			"name": "share_list",
+			"group": "share",
+			"about": "The shared files: with whom and in what role, their agents, the notes on each, who is there now, and whether the line to the web Core is up.",
+			"verb": "app.read",
+			"who": "any",
+			"keyless": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string",
+						"description": "One file; every share when left out"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			},
+			"since": "sharing"
+		},
+		{
+			"name": "share_remove",
+			"group": "share",
+			"about": "End a share of the person's own, or leave someone else's; with `with`, take one member out. The file stays where it is.",
+			"verb": "share.create",
+			"who": "any",
+			"keyless": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string",
+						"description": "The shared file"
+					},
+					"with": {
+						"type": "string",
+						"description": "A member's account, to take only them out"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					},
+					"share": {
+						"type": "string",
+						"description": "The share's id, for one that has no file here yet (a private share still waiting for its owner's ZimmoOS)"
+					},
+					"person": {
+						"type": "string",
+						"description": "For a file shared by account: the email or handle to take out. Without it everyone is taken out; for a file someone shared with the person, the person leaves it and the copy here goes to the Trash."
+					}
+				},
+				"required": []
+			},
+			"since": "sharing"
+		},
+		{
+			"name": "notify_send",
+			"group": "notify",
+			"about": "Tell or ask the person. kind: question (with actions: the buttons), info, progress (updates in place, and opens a step in the task feed), done (finishes your task), error. Asks of the Core's kinds are refused.",
+			"verb": "notify.tell",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"kind": {
+						"enum": [
+							"question",
+							"info",
+							"progress",
+							"done",
+							"error"
+						]
+					},
+					"title": {
+						"type": "string"
+					},
+					"body": {
+						"type": "string"
+					},
+					"actions": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"id": {
+									"type": "string"
+								},
+								"label": {
+									"type": "string"
+								},
+								"style": {
+									"enum": [
+										"primary",
+										"danger"
+									]
+								}
+							},
+							"required": [
+								"id",
+								"label"
+							]
+						}
+					},
+					"link": {
+						"type": "object",
+						"properties": {
+							"window": {
+								"type": "string"
+							},
+							"file": {
+								"type": "string"
+							},
+							"task": {
+								"type": "string"
+							}
+						}
+					},
+					"priority": {
+						"enum": [
+							"quiet",
+							"normal"
+						]
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"kind",
+					"title"
+				]
+			}
+		},
+		{
+			"name": "notify_wait",
+			"group": "notify",
+			"about": "Wait (up to 60 seconds a call) for the person's answer to a question, or to an ask raised by one of your calls (needs_person).",
+			"verb": "notify.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"wait": {
+						"type": "integer"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		},
+		{
+			"name": "notify_list",
+			"group": "notify",
+			"about": "Your notifications and their answers.",
+			"verb": "notify.read",
+			"who": "any",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"since": {
+						"type": "integer"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "notify_answer",
+			"group": "notify",
+			"about": "Answer an ask, mark notifications read, clear one, or switch Do Not Disturb.",
+			"verb": "notify.answer",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"action": {
+						"type": "string"
+					},
+					"text": {
+						"type": "string"
+					},
+					"picked": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"grant": {},
+					"capabilities": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"days": {
+						"type": "integer"
+					},
+					"remember": {
+						"type": "boolean"
+					},
+					"read": {
+						"type": "boolean"
+					},
+					"clear": {
+						"type": "boolean"
+					},
+					"dnd": {
+						"type": "boolean"
+					},
+					"removeGrant": {
+						"type": "string"
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					}
+				},
+				"required": []
+			}
+		},
+		{
+			"name": "agent_manage",
+			"group": "agent",
+			"about": "Create, change, stop, resume or retire an agent.",
+			"verb": "agent.edit",
+			"who": "person",
+			"keyless": false,
+			"later": null,
+			"input": {
+				"type": "object",
+				"properties": {
+					"do": {
+						"enum": [
+							"create",
+							"update",
+							"stop",
+							"resume",
+							"retire",
+							"lock",
+							"forget"
+						]
+					},
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"role": {
+						"type": "string"
+					},
+					"model": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"mode": {
+						"enum": [
+							"ask",
+							"edit",
+							"plan",
+							"auto"
+						]
+					},
+					"effort": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"account": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"capabilities": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"task": {
+						"type": "string",
+						"description": "The task this belongs to; your current task when left out"
+					},
+					"brief": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "More about who the agent is than its role says: added to what its session is told. Up to 6,000 characters."
+					},
+					"app": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "The app this agent is the worker of, when an app made it."
+					}
+				},
+				"required": [
+					"do"
+				]
+			}
+		}
+	]
+}

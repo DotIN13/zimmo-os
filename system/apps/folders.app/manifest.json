@@ -1,0 +1,41 @@
+{
+  "id": "zimmo.folders",
+  "name": "Folders",
+  "icon": "icon-folders",
+  "opens": [
+    {
+      "mime": "application/vnd.zimmo.folder+json",
+      "ext": ".folder",
+      "role": "edit"
+    }
+  ],
+  "schema": "schema.json",
+  "actions": "actions.json",
+  "entry": "index.html",
+  "file": {
+    "codec": "json"
+  },
+  "window": {
+    "w": 720,
+    "h": 460
+  },
+  "capabilities": [
+    "fs.read:~",
+    "fs.write:~",
+    "zimmo.open"
+  ],
+  "runsOn": {
+    "browser": true,
+    "backend": "none",
+    "devices": [
+      "desktop",
+      "tablet",
+      "phone"
+    ],
+    "input": [
+      "pointer",
+      "touch",
+      "keyboard"
+    ]
+  }
+}

@@ -1,0 +1,114 @@
+/* The shell: the top-level page the person sees. Trusted chrome is drawn here, above every frame.
+   Sizes and colours follow the drawn screens: Inter, glass surfaces over the wallpaper, 26 px windows. */
+
+@font-face {
+	font-family: "Inter";
+	src: url("/lib/inter.woff2") format("woff2");
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+:root {
+	--ink: #1d1d1f;
+	--soft: #3a3a3c;
+	--muted: #8e8e93;
+	--muted-2: #6e6e73;
+	--blue: #007aff;
+	--orange: #ff9500;
+	--red: #ff3b30;
+	--green: #34c759;
+	--window: #fbfbfd;
+	--shade: #1b2a4a;
+	--glass-stroke: #ffffffcc;
+	--menubar: 30px;
+	/* Corners. One number, a window's corner, and everything else takes its radius from it: a
+	   surface that floats (a sheet, a card) a little more, what sits inside a surface less, so
+	   inner corners follow outer ones. Settings can change the number (Corners: tight, soft, round);
+	   the default is 9 px, the person's choice (it was the prototype's 12 px, and 26 px before that). */
+	--r: 19px;
+	/* Glass has a corner of its own, the person's from the Glass lab: 20 px for what floats (a
+	   sheet, a card, the dock; a menu a little less, so its rows sit well), and capsules for bars
+	   and buttons. Apps' pages keep the smaller buttons and bars they were drawn with. */
+	--r-glass: 20px;
+	--r-surface: var(--r-glass);
+	/* small things inside a surface (a field, a row, a bubble's tail): half the window's corner, so
+	   they stay in keeping with it without turning into pills */
+	--r-inner: max(4px, calc(var(--r) / 2));
+	--r-menu: max(6px, calc(var(--r-glass) - 6px));
+	--r-dock: var(--r-glass);
+	--r-button: 999px; /* buttons */
+	--r-capsule: 999px; /* bars: the held bar, pills */
+	--r-composer: 14px; /* the composer keeps a squarish corner, the person's choice: it grows tall when a message is long */
+	--r-app-button: 8px;
+	--r-app-capsule: 14px;
+	/* motion: a spring that settles without fuss, one with a little overshoot for small things, and plain eases */
+	--spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.9%, 1);
+	--pop: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+	--ease: cubic-bezier(0.22, 1, 0.36, 1);
+	--ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+}
+
+* {
+	box-sizing: border-box;
+}
+html,
+body {
+	height: 100%;
+	margin: 0;
+}
+body {
+	font: 400 13px/1.3 "Inter", -apple-system, system-ui, sans-serif;
+	color: var(--ink);
+	background: #b9c6ea;
+	-webkit-font-smoothing: antialiased;
+	overflow: hidden;
+	user-select: none;
+	-webkit-user-select: none;
+}
+button,
+input,
+textarea,
+select {
+	font: inherit;
+	color: inherit;
+}
+button {
+	border: 0;
+	background: none;
+	padding: 0;
+	cursor: pointer;
+}
+button:disabled {
+	cursor: default;
+}
+button:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+	outline: 2px solid color-mix(in srgb, var(--blue) 70%, transparent);
+	outline-offset: 2px;
+}
+.sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+.icon {
+	display: block;
+	flex: none;
+}
+[hidden] {
+	display: none !important;
+}
+
+#screen {
+	position: fixed;
+	inset: 0;
+	background: #b9c6ea center / cover no-repeat;
+	display: flex;
+	flex-direction: column;
+	/* clip, not hidden: nothing, a focused button included, may scroll the desktop */
+	overflow: clip;
+}
+

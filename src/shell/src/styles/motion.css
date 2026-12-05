@@ -1,0 +1,251 @@
+/* ── motion ────────────────────────────────────────────────────────────────────
+   Nothing appears or vanishes in one frame. Things arrive on a spring and leave faster than they
+   came; what leaves gets the class "leaving" and is taken away when its animation ends (ui.js). */
+
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes fade-out {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes rise-in {
+	from {
+		opacity: 0;
+		transform: translateY(18px) scale(0.96);
+	}
+}
+@keyframes drop-in {
+	from {
+		opacity: 0;
+		transform: translateY(-100%);
+	}
+}
+@keyframes pop-in {
+	from {
+		opacity: 0;
+		transform: scale(0.86);
+	}
+}
+@keyframes pop-out {
+	to {
+		opacity: 0;
+		transform: scale(0.94);
+	}
+}
+@keyframes window-in {
+	from {
+		opacity: 0;
+		transform: translateX(var(--from-x, 0px)) translateY(var(--from-y, 10px)) scale(var(--from-scale, 0.92));
+		filter: blur(6px);
+	}
+}
+@keyframes window-out {
+	to {
+		opacity: 0;
+		transform: scale(0.95);
+		filter: blur(4px);
+	}
+}
+@keyframes sticker-in {
+	from {
+		opacity: 0;
+		transform: translateY(-16px) scale(1.14) rotate(calc(var(--r, 0deg) - 5deg));
+	}
+}
+@keyframes sticker-out {
+	to {
+		opacity: 0;
+		transform: translateY(8px) scale(0.9) rotate(calc(var(--r, 0deg) + 6deg));
+	}
+}
+@keyframes banner-in {
+	from {
+		opacity: 0;
+		transform: translateX(48px) scale(0.94);
+	}
+}
+@keyframes banner-out {
+	to {
+		opacity: 0;
+		transform: translateX(48px) scale(0.96);
+	}
+}
+@keyframes card-in {
+	from {
+		opacity: 0;
+		transform: translateX(36px) scale(0.97);
+	}
+}
+@keyframes sheet-in {
+	from {
+		opacity: 0;
+		transform: translateY(-14px) scale(0.92);
+	}
+}
+@keyframes sheet-out {
+	to {
+		opacity: 0;
+		transform: translateY(-6px) scale(0.96);
+	}
+}
+@keyframes panel-in {
+	from {
+		opacity: 0;
+		transform: translateY(40px) scale(0.9);
+	}
+}
+@keyframes panel-out {
+	to {
+		opacity: 0;
+		transform: translateY(24px) scale(0.95);
+	}
+}
+@keyframes unlock {
+	to {
+		opacity: 0;
+		transform: scale(1.06);
+		filter: blur(10px);
+	}
+}
+@keyframes hop {
+	0%,
+	100% {
+		transform: translateY(0);
+	}
+	28% {
+		transform: translateY(-20px);
+	}
+	52% {
+		transform: translateY(0);
+	}
+	70% {
+		transform: translateY(-7px);
+	}
+}
+@keyframes slide-from-right {
+	from {
+		transform: translateX(100%);
+	}
+}
+@keyframes slide-to-right {
+	to {
+		transform: translateX(100%);
+	}
+}
+
+/* leaving: each kind goes its own way */
+.window.leaving {
+	animation: window-out 0.2s var(--ease-in) forwards;
+	pointer-events: none;
+}
+.widget.leaving {
+	animation: sticker-out 0.24s var(--ease-in) forwards;
+}
+.banner.leaving {
+	animation: banner-out 0.26s var(--ease-in) forwards;
+}
+.popover.leaving {
+	animation: pop-out 0.1s ease-in forwards;
+	pointer-events: none;
+}
+.panel.leaving {
+	animation: panel-out 0.2s var(--ease-in) forwards;
+}
+.layer.leaving {
+	pointer-events: none;
+}
+.layer.leaving .sheet {
+	animation: sheet-out 0.18s var(--ease-in) forwards;
+}
+.layer.leaving .dim {
+	animation: fade-out 0.2s forwards;
+}
+.overview.leaving {
+	animation: fade-out 0.3s forwards;
+	pointer-events: none;
+}
+.nc.leaving {
+	animation: banner-out 0.18s var(--ease-in) forwards;
+}
+.phone-window.leaving {
+	animation: slide-to-right 0.26s var(--ease-in) forwards;
+}
+.setup.leaving {
+	animation: sheet-out 0.2s var(--ease-in) forwards;
+}
+.login.leaving {
+	animation: unlock 0.34s var(--ease-in) forwards;
+}
+
+/* a sheet drawn again for the same ask does not arrive twice */
+.layer.still .sheet,
+.layer.still .dim {
+	animation: none;
+}
+
+/* Notification Center opens as a cascade from the right */
+.nc.opening > * {
+	animation: card-in 0.5s var(--spring) both;
+}
+.nc.opening > :nth-child(2) {
+	animation-delay: 40ms;
+}
+.nc.opening > :nth-child(3) {
+	animation-delay: 80ms;
+}
+.nc.opening > :nth-child(4) {
+	animation-delay: 120ms;
+}
+.nc.opening > :nth-child(5) {
+	animation-delay: 160ms;
+}
+.nc.opening > :nth-child(n + 6) {
+	animation-delay: 200ms;
+}
+
+/* the desktop arriving after login: the bar comes down, the icons and widgets settle in */
+.entering .menubar {
+	animation: drop-in 0.5s var(--ease) both;
+}
+.entering .desk-icon {
+	animation: rise-in 0.6s var(--spring) both 0.15s;
+}
+.entering .composer-wrap {
+	animation: rise-in 0.65s var(--spring) both 0.05s;
+}
+.entering .pcard,
+.entering .phone-head {
+	animation: rise-in 0.55s var(--spring) both;
+}
+.entering .pcard:nth-child(3) {
+	animation-delay: 60ms;
+}
+.entering .pcard:nth-child(4) {
+	animation-delay: 120ms;
+}
+.entering .pcard:nth-child(n + 5) {
+	animation-delay: 180ms;
+}
+
+/* a window going down to the dock, and one moving to a new place by itself */
+.window.minimizing {
+	transition: transform 0.42s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.42s ease-in, filter 0.42s;
+	transform: translate(var(--to-x), var(--to-y)) scale(0.06);
+	opacity: 0;
+	filter: blur(3px);
+	pointer-events: none;
+}
+.window.settle {
+	transition: left 0.4s var(--spring), top 0.4s var(--spring), width 0.4s var(--spring), height 0.4s var(--spring), border-radius 0.3s, box-shadow 0.25s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* {
+		animation: none !important;
+		transition: none !important;
+	}
+}

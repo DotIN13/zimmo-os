@@ -1,0 +1,39 @@
+{
+  "id": "zimmo.image",
+  "name": "Photos",
+  "icon": "icon-photos",
+  "opens": [
+    {
+      "mime": "image/*",
+      "role": "view"
+    }
+  ],
+  "schema": "schema.json",
+  "actions": "actions.json",
+  "entry": "index.html",
+  "file": {
+    "codec": "blob"
+  },
+  "window": {
+    "w": 720,
+    "h": 500
+  },
+  "launch": {
+    "browse": "~/Pictures"
+  },
+  "capabilities": [],
+  "runsOn": {
+    "browser": true,
+    "backend": "none",
+    "devices": [
+      "desktop",
+      "tablet",
+      "phone"
+    ],
+    "input": [
+      "pointer",
+      "touch",
+      "keyboard"
+    ]
+  }
+}

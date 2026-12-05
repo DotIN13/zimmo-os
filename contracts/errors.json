@@ -1,0 +1,129 @@
+{
+	"about": "Every error code a Zimmo Core returns (spec §10.2), with when. A failed call answers { error: { code, message, …extra } }; the extra fields each code may carry are listed. Written by hand from the reference build's code (every ZError), checked against that code by suite/tools/dump-contracts.mjs --check, and proved by the suite, which checks every error code it sees against this file. The list is open (E3): clients treat a code they do not know as a failure with a message.",
+	"codes": {
+		"no_key": {
+			"when": "The call has no key, or a key the Core does not know, a signature that does not match the keypair that signed in, a time more than a minute off, or a retired agent; a person's call with no login, or a wrong password; a request from another host or a browser origin.",
+			"extra": []
+		},
+		"key_expired": {
+			"when": "The key was known but has expired or was logged out; sign in again with session_login.",
+			"extra": []
+		},
+		"no_capability": {
+			"when": "The permission table refuses: the actor does not hold what the call needs, the tool is the person's own, the part is locked, /System is read-only, a window's network is switched off, or the person blocked a site.",
+			"extra": [
+				"capability: the capability that is missing, when there is one"
+			]
+		},
+		"needs_person": {
+			"when": "The call waits for the person's press (binding to an agent's app, publishing, first contact, the first change of a task on ask first).",
+			"extra": [
+				"notification: the id to wait on with notify_wait",
+				"findings: what a publish scan found"
+			]
+		},
+		"plan_only": {
+			"when": "The agent is on plan only (spec §6.8): it may look and talk, and every change is refused before the tool runs.",
+			"extra": []
+		},
+		"stopped": {
+			"when": "The person pressed Stop on this agent: every call but session_status is refused until Resume.",
+			"extra": []
+		},
+		"held": {
+			"when": "An agent's change to the window the person is focused on: it is queued behind a bar until the person applies it.",
+			"extra": [
+				"queued: true",
+				"position: its place in the queue, from 1"
+			]
+		},
+		"stale_rev": {
+			"when": "A change written against an old revision truly clashes with what happened since (the same path under the path rule, a reject field, a removed or replaced target), a test operation fails, or baseRev names a revision the file does not have.",
+			"extra": [
+				"current: { rev, state } as the file is now"
+			]
+		},
+		"stale_version": {
+			"when": "file_write or file_replace gave a baseVersion that is not the file's version now.",
+			"extra": [
+				"current: { rev }"
+			]
+		},
+		"invalid_state": {
+			"when": "The input is not usable: a required field is missing, a state or an action's input does not fit the app's schema, an operation points at nothing, a thing already exists or was already done.",
+			"extra": [
+				"current: { rev, state } when a change did not fit the schema",
+				"findings: when a publish was stopped by its scan"
+			]
+		},
+		"cannot_open": {
+			"when": "No app opens the file here, the app is missing or switched off, or the action is carried out by the window's page and no screen has it loaded.",
+			"extra": [
+				"reason: missing_app, no_app or disabled_app",
+				"type: the file's type, for no_app"
+			]
+		},
+		"no_match": {
+			"when": "file_replace: the old text is not in the file. Nothing changed.",
+			"extra": []
+		},
+		"many_matches": {
+			"when": "file_replace: the old text is in the file more than once, and `all` was not set. Nothing changed.",
+			"extra": []
+		},
+		"not_found": {
+			"when": "There is nothing by that name: a tool, file, folder, window, workspace, task, agent, app, action, part, job, notification, sign-in request or revision; or the path leaves the ZimmoOS folders.",
+			"extra": []
+		},
+		"not_supported": {
+			"when": "The tool is in the spec but belongs to a later milestone; session_capabilities names the milestone.",
+			"extra": []
+		},
+		"rate_limited": {
+			"when": "More than 20 calls a second on one key; three sign-in requests already waiting from one address; or sign-ins from an address denied three times in an hour.",
+			"extra": []
+		},
+		"too_large": {
+			"when": "A request body, a file to return whole, a file write, a proxy answer or a copy is over its limit.",
+			"extra": []
+		},
+		"internal": {
+			"when": "Something went wrong inside the Core that is not the caller's doing. It is logged.",
+			"extra": []
+		},
+		"offline": {
+			"when": "The web Core a share syncs through could not be reached, or did not answer as one. The file here is as it was; sharing goes on when the line is back.",
+			"extra": []
+		}
+	},
+	"http": {
+		"about": "How a code travels on the person's doors (/api/…) and a frame's (/frame/…). A tool call through /api/call always answers 200 with { ok: false, error }.",
+		"/api": {
+			"401": "no_key: not logged in, or a wrong password",
+			"403": "no_key: another host, or a POST from another origin",
+			"400": "any other code",
+			"404": "not_found: no such route",
+			"500": "internal"
+		},
+		"/frame": {
+			"404": "not_found: no such window, file or part",
+			"403": "needs_person and no_capability from the egress proxy (@net/)",
+			"502": "not_found from the egress proxy (the site did not answer), and every refusal of a backend (backend/)"
+		},
+		"/mcp": {
+			"403": "no_key: not a loopback Host, a browser Origin, or through a proxy",
+			"405": "not_found: not a POST",
+			"400": "the body is not JSON (JSON-RPC -32700)"
+		}
+	},
+	"jsonrpc": {
+		"about": "On /mcp a tool's failure is a result, not a JSON-RPC error: { structuredContent: { error }, isError: true }. JSON-RPC errors are for the door itself.",
+		"-32700": "The body is not JSON",
+		"-32601": "The method is not known",
+		"-32602": "tools/call names a tool that does not exist",
+		"-32001": "The call's key or signature was refused; error.data.code is no_key, key_expired or rate_limited",
+		"-32002": "resources/read with no key",
+		"-32000": "A resource could not be read; error.data.code is the Core's code",
+		"-32603": "internal"
+	}
+}

@@ -1,0 +1,78 @@
+{
+  "go": {
+    "description": "Show another folder: a ZimmoOS path such as /Users/ana/Documents. The folder shown before can be gone back to.",
+    "input": { "type": "object", "properties": { "path": { "type": "string", "pattern": "^/" } }, "required": ["path"] },
+    "ops": [
+      { "op": "replace", "path": "/path", "value": { "$input": "path" } },
+      { "op": "add", "path": "/selection", "value": [] },
+      { "op": "add", "path": "/query", "value": "" }
+    ]
+  },
+  "view": {
+    "description": "Show the folder as a list (with kind, size, changed and made by) or as icons (with thumbnails of pictures).",
+    "input": { "type": "object", "properties": { "view": { "enum": ["list", "icons"] } }, "required": ["view"] },
+    "ops": [{ "op": "add", "path": "/view", "value": { "$input": "view" } }]
+  },
+  "sort": {
+    "description": "Sort by name, kind, size, changed or madeBy; dir is asc (the default) or desc.",
+    "input": { "type": "object", "properties": { "by": { "enum": ["name", "kind", "size", "changed", "madeBy"] }, "dir": { "enum": ["asc", "desc"] } }, "required": ["by"] },
+    "ops": [{ "op": "add", "path": "/sort", "value": { "by": { "$input": "by" }, "dir": { "$input": "dir", "default": "asc" } } }]
+  },
+  "group": {
+    "description": "Group what is shown: none, kind, changed (today, this week, earlier) or madeBy.",
+    "input": { "type": "object", "properties": { "group": { "enum": ["none", "kind", "changed", "madeBy"] } }, "required": ["group"] },
+    "ops": [{ "op": "add", "path": "/group", "value": { "$input": "group" } }]
+  },
+  "filter": {
+    "description": "Show everything (all) or only what agents made or last changed (agents).",
+    "input": { "type": "object", "properties": { "filter": { "enum": ["all", "agents"] } }, "required": ["filter"] },
+    "ops": [{ "op": "add", "path": "/filter", "value": { "$input": "filter" } }]
+  },
+  "search": {
+    "description": "Find files by name and by the text inside them: in the folder shown and below it, or everywhere in the home folder (everywhere: true). An empty query shows the folder again.",
+    "input": { "type": "object", "properties": { "query": { "type": "string", "maxLength": 200 }, "everywhere": { "type": "boolean" } }, "required": ["query"] },
+    "ops": [
+      { "op": "add", "path": "/query", "value": { "$input": "query" } },
+      { "when": "everywhere", "op": "add", "path": "/everywhere", "value": { "$input": "everywhere" } },
+      { "op": "add", "path": "/selection", "value": [] }
+    ]
+  },
+  "select": {
+    "description": "Select files by their paths (an empty list selects nothing). What is selected is in the state as `selection`, so it can be read too: it is what the person points at.",
+    "input": { "type": "object", "properties": { "paths": { "type": "array", "maxItems": 500, "items": { "type": "string" } } }, "required": ["paths"] },
+    "ops": [{ "op": "add", "path": "/selection", "value": { "$input": "paths" } }]
+  },
+  "up": {
+    "description": "Show the enclosing folder. Carried out by the window's page, so a screen must have the window open.",
+    "input": { "type": "object", "properties": {} },
+    "page": true
+  },
+  "back": {
+    "description": "Go back to the folder shown before. Carried out by the window's page, so a screen must have the window open.",
+    "input": { "type": "object", "properties": {} },
+    "page": true
+  },
+  "forward": {
+    "description": "Go forward again after going back. Carried out by the window's page, so a screen must have the window open.",
+    "input": { "type": "object", "properties": {} },
+    "page": true
+  },
+  "quick_look": {
+    "description": "Show a quick look at one file on the screen (the selected one when no path is given), or close it (close: true). Answers what it shows: the file's kind and, for text, its first words. Carried out by the window's page.",
+    "input": { "type": "object", "properties": { "path": { "type": "string" }, "close": { "type": "boolean" } } },
+    "page": true,
+    "reads": true
+  },
+  "info": {
+    "description": "Answers one file's facts (the selected one when no path is given): kind, size, who made and changed it, the app it opens in and its commit, where it opens, its versions; and shows them on the screen. Carried out by the window's page.",
+    "input": { "type": "object", "properties": { "path": { "type": "string" } } },
+    "page": true,
+    "reads": true
+  },
+  "refresh": {
+    "description": "Read the folder again and answer what is shown: the names in order. The page follows changes by itself; this is for making sure. Carried out by the window's page.",
+    "input": { "type": "object", "properties": {} },
+    "page": true,
+    "reads": true
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "zimmo-preview",
+  "private": true,
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Preview: read, mark up and rearrange PDFs. TypeScript and Vite, no framework. Builds into system/apps/preview.app.",
+  "scripts": {
+    "dev": "node tools/engine-data.mjs && node tools/icons.mjs && vite build --watch",
+    "build": "node tools/engine-data.mjs && node tools/icons.mjs && tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "node check/preview.mjs"
+  },
+  "dependencies": {
+    "@cantoo/pdf-lib": "^2.11.1",
+    "lucide-static": "^1.87.0",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

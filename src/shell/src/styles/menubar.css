@@ -1,0 +1,127 @@
+/* ── menu bar ──────────────────────────────────────────────────────────────── */
+
+.menubar {
+	height: var(--menubar);
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 20px;
+	padding: 0 18px;
+	position: relative;
+	z-index: 50;
+	transition: opacity 0.2s;
+}
+.menubar.dimmed {
+	opacity: 0.45;
+	pointer-events: none;
+}
+.menubar .mark {
+	width: 13px;
+	height: 13px;
+	border-radius: 4px;
+	background: #1d1d1f;
+}
+.menubar .app-name {
+	font-weight: 600;
+}
+.menubar .menu {
+	font-weight: 400;
+	padding: 3px 0;
+	position: relative;
+}
+.menubar .spacer {
+	flex: 1;
+}
+.menubar .extra {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 12px;
+	font-weight: 500;
+	white-space: nowrap;
+}
+.menubar .extra iframe {
+	border: 0;
+	height: 24px;
+	width: 70px;
+	background: none;
+	color-scheme: light;
+}
+.menubar .bell {
+	position: relative;
+	width: 18px;
+	height: 16px;
+	display: inline-flex;
+	align-items: center;
+}
+.menubar .badge {
+	position: absolute;
+	left: 10px;
+	top: -1px;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--red);
+}
+.menubar .stop {
+	color: var(--red);
+	font-weight: 600;
+}
+.menubar .stop.resume {
+	color: #1f9d55;
+}
+.menubar .clock {
+	font-weight: 500;
+	white-space: pre;
+}
+.menubar .ws {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--soft);
+}
+
+.popover {
+	--tint-alpha: 0.74;
+	position: absolute;
+	z-index: 80;
+	min-width: 200px;
+	padding: 6px;
+	border-radius: var(--r-menu);
+	display: flex;
+	flex-direction: column;
+	--blur: 36px;
+	transform-origin: 20% 0;
+	animation: pop-in 0.26s var(--spring) both;
+}
+.popover button.item {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	text-align: left;
+	padding: 6px 10px;
+	border-radius: max(4px, calc(var(--r-menu) - 4px));
+	font-size: 13px;
+	white-space: nowrap;
+	transition: background 0.08s;
+}
+.popover button.item:hover,
+.popover button.item:focus-visible {
+	background: var(--blue);
+	color: #fff;
+	outline: 0;
+}
+.popover button.item kbd {
+	margin-left: auto;
+	padding-left: 24px;
+	font: inherit;
+	font-size: 12px;
+	opacity: 0.6;
+}
+.popover hr {
+	border: 0;
+	height: 1px;
+	background: #00000014;
+	margin: 4px 8px;
+}
+

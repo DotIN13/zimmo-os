@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "required": ["blob"],
+  "x-merge": "path",
+  "properties": {
+    "blob": { "type": "string", "x-merge": "last" },
+    "size": { "type": "integer", "x-merge": "last" },
+    "type": { "type": "string", "x-merge": "last" },
+    "marks": {
+      "type": "object",
+      "x-merge": "path",
+      "additionalProperties": {
+        "type": "object",
+        "x-merge": "path",
+        "required": ["p", "k"],
+        "properties": {
+          "p": { "type": "integer", "x-merge": "last" },
+          "k": { "type": "string", "enum": ["highlight", "underline", "strike", "ink", "rect", "ellipse", "line", "arrow", "text", "note"], "x-merge": "last" },
+          "c": { "type": "string", "x-merge": "last" },
+          "by": { "type": "string", "x-merge": "last" },
+          "as": { "type": "string", "x-merge": "last" },
+          "at": { "type": "number", "x-merge": "last" },
+          "note": { "type": "string", "x-merge": "last" },
+          "text": { "type": "string", "x-merge": "last" },
+          "q": { "type": "array", "x-merge": "last" },
+          "paths": { "type": "array", "x-merge": "last" },
+          "r": { "type": "array", "x-merge": "last" },
+          "l": { "type": "array", "x-merge": "last" },
+          "lines": { "type": "array", "x-merge": "last" },
+          "w": { "type": "number", "x-merge": "last" },
+          "o": { "type": "number", "x-merge": "last" },
+          "size": { "type": "number", "x-merge": "last" },
+          "mul": { "type": "boolean", "x-merge": "last" },
+          "fill": { "type": "string", "x-merge": "last" },
+          "from": { "type": "string", "x-merge": "last" }
+        }
+      }
+    },
+    "fields": { "type": "object", "x-merge": "path", "additionalProperties": { "x-merge": "last" } },
+    "turns": { "type": "object", "x-merge": "path", "additionalProperties": { "type": "integer", "x-merge": "last" } },
+    "gone": { "type": "object", "x-merge": "path", "additionalProperties": { "type": "boolean", "x-merge": "last" } }
+  }
+}

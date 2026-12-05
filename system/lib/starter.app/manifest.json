@@ -1,0 +1,12 @@
+{
+  "id": "you.starter",
+  "name": "Starter",
+  "opens": [{ "ext": ".starter", "role": "edit" }],
+  "creates": { "ext": ".starter", "state": { "title": "A list", "items": [] } },
+  "schema": "schema.json",
+  "actions": "actions.json",
+  "entry": "index.html",
+  "file": { "codec": "json" },
+  "window": { "w": 420, "h": 480 },
+  "capabilities": []
+}

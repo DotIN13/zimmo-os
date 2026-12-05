@@ -1,0 +1,181 @@
+/* ── glass ─────────────────────────────────────────────────────────────────── */
+
+.glass {
+	/* Liquid glass, one material for every floating surface. Its layers, from behind:
+	   the backdrop, lightly blurred and made more vivid (glass.ts also bends it near the rim, with
+	   a little colour fringing); a tint, how milky this piece is, white over what is light behind it
+	   and smoke over what is dark (glass.ts looks, and says so with the class "smoke"); a soft dim
+	   behind the words, for busy backdrops; a sheen from the top; a highlight that follows the
+	   pointer; light caught by the edges, drawn by ::before and the inset shadows; and the lift, the
+	   shadow it throws on what is beneath. These numbers are the person's, tuned in the Glass lab
+	   (4 December 2026); a piece sets --tint, --blur and --lift, never the layers themselves. */
+	/* the tint's colour is taken from what is behind the piece (glass.ts sets --tint-rgb: a pale
+	   wash of it over something light, a dark one over something dark); how much of it there is,
+	   30%, is the material's, and a surface made for reading (a menu, the conversation) asks for
+	   more with --tint-alpha */
+	--tint-rgb: 255 255 255;
+	--tint-alpha: 0.3;
+	--tint: rgb(var(--tint-rgb) / var(--tint-alpha));
+	--blur: 14px;
+	--saturate: 1.7;
+	--brightness: 1.03;
+	--lift: 0 8px 30px rgb(20 24 40 / 0.18);
+	--rim: 0.85;
+	--rim-angle: 135deg;
+	--glow: 0.6;
+	--sheen: 0.2;
+	--pointer-highlight: 0.35;
+	--text-scrim: 0.12;
+	--scrim: rgb(255 255 255 / var(--text-scrim));
+	background:
+		linear-gradient(var(--scrim), var(--scrim)),
+		linear-gradient(180deg, rgb(255 255 255 / var(--sheen)), rgb(255 255 255 / calc(var(--sheen) * 0.22)) 42%, rgb(255 255 255 / calc(var(--sheen) * 0.5))),
+		var(--tint);
+	border: 0;
+	backdrop-filter: blur(var(--blur)) saturate(var(--saturate)) brightness(var(--brightness));
+	-webkit-backdrop-filter: blur(var(--blur)) saturate(var(--saturate)) brightness(var(--brightness));
+	box-shadow:
+		0 1px 2px rgb(20 24 40 / 0.08),
+		var(--lift),
+		inset 0 1px 1px rgb(255 255 255 / var(--glow)),
+		inset 0 -1px 1px rgb(255 255 255 / calc(var(--glow) * 0.4)),
+		inset 0 10px 14px -10px rgb(255 255 255 / calc(var(--glow) * 0.75)),
+		inset 0 -12px 16px -12px rgb(255 255 255 / calc(var(--glow) * 0.3));
+	/* its own layer of the page, so the highlight below can lie under its words */
+	isolation: isolate;
+}
+/* over something dark the glass is smoke, and its words are light; words that sit straight on
+   the wallpaper (the menu bar, the names under desktop icons: the class "adapts") turn light too */
+.smoke {
+	--ink: #f5f5f7;
+	--soft: #d1d1d6;
+	--muted: #a1a1a6;
+	--muted-2: #b0b0b6;
+	color: var(--ink);
+}
+.glass.smoke {
+	--tint-rgb: 28 28 32;
+	--scrim: rgb(0 0 0 / var(--text-scrim));
+}
+/* the rim: light caught by the edge, brightest where it comes from and again across from there */
+.glass::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	padding: 1px;
+	background: linear-gradient(
+		var(--rim-angle),
+		rgb(255 255 255 / var(--rim)) 0%,
+		rgb(255 255 255 / calc(var(--rim) * 0.55)) 16%,
+		rgb(255 255 255 / calc(var(--rim) * 0.12)) 40%,
+		rgb(255 255 255 / calc(var(--rim) * 0.1)) 60%,
+		rgb(255 255 255 / calc(var(--rim) * 0.45)) 84%,
+		rgb(255 255 255 / calc(var(--rim) * 0.95)) 100%
+	);
+	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+	pointer-events: none;
+}
+/* a highlight that follows the pointer (glass.ts says where it is), under the piece's words */
+.glass::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: inherit;
+	background: radial-gradient(160px circle at var(--mx, 30%) var(--my, 0%), rgb(255 255 255 / var(--pointer-highlight)), transparent 70%);
+	mix-blend-mode: soft-light;
+	pointer-events: none;
+}
+:where(.glass) {
+	position: relative;
+}
+/* a button on smoke glass is a lighter patch of it, not a white pill with pale words */
+.glass.smoke .chip:not(.primary),
+.glass.smoke .who-chip {
+	background: rgb(255 255 255 / 0.16);
+	box-shadow: none;
+}
+.glass.smoke .who-chip:hover {
+	background: rgb(255 255 255 / 0.24);
+}
+.smoke .link {
+	color: color-mix(in srgb, var(--blue) 45%, #fff);
+}
+.menubar.smoke .mark {
+	background: #f5f5f7;
+}
+.desk-icon.smoke span {
+	text-shadow: 0 1px 3px #000000b3;
+}
+
+.avatar {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	color: #fff;
+	font-weight: 600;
+	line-height: 1;
+}
+
+.chip {
+	padding: 6px 14px;
+	border-radius: var(--r-button);
+	background: linear-gradient(180deg, #ffffffeb, #ffffffb8);
+	box-shadow: 0 1px 2px color-mix(in srgb, var(--shade) 14%, transparent), inset 0 1px 0 #fff;
+	font-size: 13px;
+	font-weight: 600;
+	white-space: nowrap;
+	transition: transform 0.18s var(--ease), filter 0.18s;
+}
+.chip.primary {
+	background: linear-gradient(180deg, color-mix(in srgb, var(--blue) 80%, #fff), var(--blue));
+	box-shadow: 0 1px 2px color-mix(in srgb, var(--shade) 22%, transparent), 0 4px 12px color-mix(in srgb, var(--blue) 30%, transparent), inset 0 1px 0 #ffffff73;
+	color: #fff;
+}
+.chip.danger {
+	color: var(--red);
+}
+.chip:active {
+	transform: scale(0.95);
+	filter: brightness(0.94);
+}
+.link {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--blue);
+}
+.link:hover {
+	text-decoration: underline;
+}
+
+.switch {
+	width: 38px;
+	height: 22px;
+	padding: 2px;
+	border-radius: 11px;
+	background: #e5e5ea;
+	display: inline-flex;
+	flex: none;
+	transition: background 0.15s;
+}
+.switch::after {
+	content: "";
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 3px #0003;
+	transition: transform 0.15s;
+}
+.switch[aria-checked="true"] {
+	background: var(--green);
+}
+.switch[aria-checked="true"]::after {
+	transform: translateX(16px);
+}
+

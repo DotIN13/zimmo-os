@@ -1,0 +1,40 @@
+{
+  "id": "zimmo.preview",
+  "name": "Preview",
+  "icon": "icon-preview",
+  "opens": [
+    {
+      "mime": "application/pdf",
+      "ext": ".pdf",
+      "role": "edit"
+    }
+  ],
+  "schema": "schema.json",
+  "actions": "actions.json",
+  "entry": "index.html",
+  "file": {
+    "codec": "pdf"
+  },
+  "window": {
+    "w": 900,
+    "h": 640
+  },
+  "launch": {
+    "browse": "~/Documents"
+  },
+  "capabilities": [],
+  "runsOn": {
+    "browser": true,
+    "backend": "none",
+    "devices": [
+      "desktop",
+      "tablet",
+      "phone"
+    ],
+    "input": [
+      "pointer",
+      "touch",
+      "keyboard"
+    ]
+  }
+}

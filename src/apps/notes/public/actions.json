@@ -1,0 +1,104 @@
+{
+  "write": {
+    "description": "Replace the whole note with new Markdown. Prefer the smaller actions: they leave the rest of the note, and what the person is typing, untouched.",
+    "input": { "type": "object", "properties": { "text": { "type": "string" } }, "required": ["text"] },
+    "ops": [{ "op": "replace", "path": "/text", "value": { "$input": "text" } }]
+  },
+  "append": {
+    "description": "Add text at the very end, exactly as given (start it with a line break to begin a new line).",
+    "input": { "type": "object", "properties": { "text": { "type": "string" } }, "required": ["text"] },
+    "ops": [{ "op": "text", "path": "/text", "at": 1000000000, "del": 0, "ins": { "$input": "text" } }]
+  },
+  "splice": {
+    "description": "Change part of the Markdown by position: at character `at`, delete `del` characters and insert `ins`. Concurrent splices merge.",
+    "input": { "type": "object", "properties": { "at": { "type": "integer" }, "del": { "type": "integer" }, "ins": { "type": "string" } }, "required": ["at"] },
+    "ops": [{ "op": "text", "path": "/text", "at": { "$input": "at" }, "del": { "$input": "del", "default": 0 }, "ins": { "$input": "ins", "default": "" } }]
+  },
+  "outline": {
+    "description": "Read the note's shape without changing it: its title, its headings with their lines, its checklist items with index and done, how many tables, pictures, lines, words and characters.",
+    "page": true,
+    "reads": true,
+    "input": { "type": "object", "properties": {} }
+  },
+  "find": {
+    "description": "Read the lines that contain `text` (capitals ignored): each with its line number, counted from 1.",
+    "page": true,
+    "reads": true,
+    "input": { "type": "object", "properties": { "text": { "type": "string" } }, "required": ["text"] }
+  },
+  "insert": {
+    "description": "Put new lines of Markdown at a place: before line `line` (from 1), `after` or `before` the first line containing a passage, or `under` a heading (at the end of its section). With no place they go at the end.",
+    "page": true,
+    "input": { "type": "object", "properties": { "text": { "type": "string" }, "line": { "type": "integer", "minimum": 1 }, "after": { "type": "string" }, "before": { "type": "string" }, "under": { "type": "string", "description": "The text of a heading" } }, "required": ["text"] }
+  },
+  "replace": {
+    "description": "Replace the passage `find` with `with` (empty to delete it). It must be in the note exactly once unless `all`. A passage that is styled in the note (bold, a link) is found by the words it shows, and the new words keep its style.",
+    "page": true,
+    "input": { "type": "object", "properties": { "find": { "type": "string" }, "with": { "type": "string" }, "all": { "type": "boolean" } }, "required": ["find", "with"] }
+  },
+  "remove": {
+    "description": "Take out whole lines: `count` lines from line `line` (from 1), or the block containing the passage `find` (a whole table or code block when the passage is in one).",
+    "page": true,
+    "input": { "type": "object", "properties": { "line": { "type": "integer", "minimum": 1 }, "count": { "type": "integer", "minimum": 1 }, "find": { "type": "string" } } }
+  },
+  "set_style": {
+    "description": "Give a line of text a block style, keeping its words: text, heading1, heading2, heading3, bullet, numbered, checklist or quote. The line is `line` (from 1; `count` for several) or the first containing `find`.",
+    "page": true,
+    "input": { "type": "object", "properties": { "style": { "enum": ["text", "heading1", "heading2", "heading3", "heading4", "heading5", "heading6", "bullet", "numbered", "checklist", "quote"] }, "line": { "type": "integer", "minimum": 1 }, "count": { "type": "integer", "minimum": 1 }, "find": { "type": "string" } }, "required": ["style"] }
+  },
+  "format": {
+    "description": "Style the words `find` where a line shows them: bold, italic, underline, strike, code or highlight. `on: false` takes the style off; `all` does every place, not only the first.",
+    "page": true,
+    "input": { "type": "object", "properties": { "find": { "type": "string" }, "style": { "enum": ["bold", "italic", "underline", "strike", "code", "highlight"] }, "on": { "type": "boolean" }, "all": { "type": "boolean" } }, "required": ["find", "style"] }
+  },
+  "link": {
+    "description": "Make the words `find` a link to `href` (a web address, or the path of a file). An empty `href` takes the link off.",
+    "page": true,
+    "input": { "type": "object", "properties": { "find": { "type": "string" }, "href": { "type": "string" }, "all": { "type": "boolean" } }, "required": ["find", "href"] }
+  },
+  "check": {
+    "description": "Tick a checklist item, or untick it with `done: false`. The item is named by its text (`item`: all of it, or a part that only one item has) or by its place in the note's checklist (`index`, from 1).",
+    "page": true,
+    "input": { "type": "object", "properties": { "item": { "type": "string" }, "index": { "type": "integer", "minimum": 1 }, "done": { "type": "boolean" }, "all": { "type": "boolean" } } }
+  },
+  "indent": {
+    "description": "Nest a list item under the item above it (`by: 1`, the default) or bring it out one level (`by: -1`). What is nested under it moves with it. The item is `line` (from 1) or the first containing `find`.",
+    "page": true,
+    "input": { "type": "object", "properties": { "line": { "type": "integer", "minimum": 1 }, "find": { "type": "string" }, "by": { "enum": [1, -1] } } }
+  },
+  "add_table": {
+    "description": "Put a table in: `rows` is a list of rows, each a list of cells, the first row the header. Placed like `insert` (`line`, `after`, `before`, `under`, else at the end).",
+    "page": true,
+    "input": { "type": "object", "properties": { "rows": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }, "line": { "type": "integer", "minimum": 1 }, "after": { "type": "string" }, "before": { "type": "string" }, "under": { "type": "string" } }, "required": ["rows"] }
+  },
+  "add_row": {
+    "description": "Add a row of `cells` to a table: at the end, or as body row `at` (from 1). `table` picks which table of the note, from 1 (default 1).",
+    "page": true,
+    "input": { "type": "object", "properties": { "cells": { "type": "array", "items": { "type": "string" } }, "at": { "type": "integer", "minimum": 1 }, "table": { "type": "integer", "minimum": 1 } }, "required": ["cells"] }
+  },
+  "add_column": {
+    "description": "Add a column to a table: its `header`, and `cells` for the rows under it. At the right, or as column `at` (from 1).",
+    "page": true,
+    "input": { "type": "object", "properties": { "header": { "type": "string" }, "cells": { "type": "array", "items": { "type": "string" } }, "at": { "type": "integer", "minimum": 1 }, "table": { "type": "integer", "minimum": 1 } }, "required": ["header"] }
+  },
+  "remove_row": {
+    "description": "Remove body row `row` (from 1, not counting the header) from a table.",
+    "page": true,
+    "input": { "type": "object", "properties": { "row": { "type": "integer", "minimum": 1 }, "table": { "type": "integer", "minimum": 1 } }, "required": ["row"] }
+  },
+  "remove_column": {
+    "description": "Remove column `column` (from 1) from a table.",
+    "page": true,
+    "input": { "type": "object", "properties": { "column": { "type": "integer", "minimum": 1 }, "table": { "type": "integer", "minimum": 1 } }, "required": ["column"] }
+  },
+  "set_cell": {
+    "description": "Set one cell of a table to `text`: `row` 0 is the header, the body rows count from 1; `column` counts from 1.",
+    "page": true,
+    "input": { "type": "object", "properties": { "row": { "type": "integer", "minimum": 0 }, "column": { "type": "integer", "minimum": 1 }, "text": { "type": "string" }, "table": { "type": "integer", "minimum": 1 } }, "required": ["row", "column", "text"] }
+  },
+  "add_picture": {
+    "description": "Put a picture in on a line of its own: `src` is the name of a file beside the note, a path, or a web address; `alt` describes it. Placed like `insert`.",
+    "page": true,
+    "input": { "type": "object", "properties": { "src": { "type": "string" }, "alt": { "type": "string" }, "line": { "type": "integer", "minimum": 1 }, "after": { "type": "string" }, "before": { "type": "string" }, "under": { "type": "string" } }, "required": ["src"] }
+  }
+}

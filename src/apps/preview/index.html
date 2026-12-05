@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Preview</title>
+		<link rel="stylesheet" href="@lib/frame.css" vite-ignore />
+	</head>
+	<body data-tool="read">
+		<nav id="side" class="z-sidebar" aria-label="Sidebar">
+			<!-- the top of the sidebar, around the window's buttons, is a part the window is dragged by -->
+			<div class="z-grab" data-z-drag></div>
+			<div class="tabs" role="tablist" aria-label="What the sidebar shows">
+				<button id="tab-pages" type="button" role="tab" aria-label="Pages" title="Pages" aria-selected="true"></button>
+				<button id="tab-outline" type="button" role="tab" aria-label="Outline" title="Outline" aria-selected="false"></button>
+				<button id="tab-marks" type="button" role="tab" aria-label="Marks" title="Marks" aria-selected="false"></button>
+			</div>
+			<div id="side-pages" role="tabpanel" aria-label="Pages">
+				<div class="thumbs" role="listbox" aria-multiselectable="true" aria-label="Pages"></div>
+				<div id="drop-line" class="drop-line" hidden></div>
+				<footer><span id="pages-count"></span><span id="pages-more"></span></footer>
+			</div>
+			<div id="side-outline" role="tabpanel" aria-label="Outline" hidden></div>
+			<div id="side-marks" role="tabpanel" aria-label="Marks" hidden></div>
+		</nav>
+		<div id="pane">
+			<!-- The tools are the window's top row, beside its buttons: the window is dragged by this bar (frame.css, z-bar). -->
+			<header id="bar" class="z-bar" data-z-drag role="toolbar" aria-label="Preview"></header>
+			<div id="options" role="toolbar" aria-label="Tool" hidden></div>
+			<div id="findbar" role="search" hidden></div>
+			<main id="pages" tabindex="0" aria-label="Pages of the PDF">
+				<div id="stack"></div>
+				<div id="blank" hidden></div>
+			</main>
+			<div id="inspector" class="float" role="toolbar" aria-label="Selected mark" hidden></div>
+			<div id="bubble" class="float" role="toolbar" aria-label="Selected words" hidden></div>
+			<div id="leaving" class="float" role="group" aria-label="Link" hidden></div>
+			<div id="say" class="z-toast" role="status" aria-live="polite" hidden></div>
+		</div>
+		<input id="picker" type="file" accept="application/pdf,image/png,image/jpeg" multiple hidden />
+		<div id="pops"></div>
+		<script src="@lib/zimmo.js" vite-ignore></script>
+		<script src="@lib/regions.js" vite-ignore></script>
+		<script type="module" src="./src/main.ts"></script>
+	</body>
+</html>

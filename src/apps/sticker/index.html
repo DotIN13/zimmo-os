@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Sticker</title>
+		<link rel="stylesheet" href="@lib/frame.css" vite-ignore />
+	</head>
+	<body>
+		<div class="note" id="note" data-color="yellow">
+			<!-- the words as they read: bullets and tick boxes; a press on them opens them to type in -->
+			<div class="words" id="lines" role="list" aria-label="Sticker text"></div>
+			<textarea class="words" id="edit" aria-label="Sticker text" spellcheck="false" maxlength="400" hidden></textarea>
+			<div class="by" id="by" hidden></div>
+			<div class="bar" id="bar" role="toolbar" aria-label="Sticker"></div>
+			<div class="corner" id="corner" title="Drag to resize" aria-hidden="true"></div>
+		</div>
+		<script src="@lib/zimmo.js" vite-ignore></script>
+		<script type="module" src="./src/main.ts"></script>
+	</body>
+</html>

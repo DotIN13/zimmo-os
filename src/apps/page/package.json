@@ -1,0 +1,12 @@
+{
+  "name": "zimmo-page",
+  "private": true,
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Page: the stateful page (.jui). Its code is the page library every Core serves, system/lib/page.js with page-core.js, page.css and page-catalog.json: plain modules, since agents' own apps import them as files. Here are its tests and its check in a browser.",
+  "scripts": {
+    "test": "node --test test/",
+    "check": "node check/page.mjs"
+  }
+}

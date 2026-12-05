@@ -1,0 +1,8 @@
+{
+	"$schema": "../gen/schemas/desktop-schema.json",
+	"identifier": "default",
+	"description": "The shell is served by the Core inside the app, on this machine only. Its page may ask the app for its two commands (a window out, a window in) and nothing else; a window's own page is a sandboxed frame inside the shell's and has no such door.",
+	"windows": ["main", "win-*"],
+	"remote": { "urls": ["http://127.0.0.1:*"] },
+	"permissions": []
+}

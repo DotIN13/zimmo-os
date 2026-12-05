@@ -1,0 +1,522 @@
+/* The Web page window's own tools: the bar over the page, the source editor, the console. The page
+   itself is another frame (page.html) and has none of this. */
+
+:root {
+	--ed-bg: #ffffff;
+	--ed-cur: #f2f4f8;
+	--c-tag: #0b4f79;
+	--c-attr: #7a4a1e;
+	--c-str: #b3261e;
+	--c-com: #6b7783;
+	--c-kw: #9b2393;
+	--c-num: #1c3fcf;
+	--c-fn: #2d6a73;
+	--c-sel: #3a2ea5;
+	--mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme="dark"] {
+	--ed-bg: #1b1b1c;
+	--ed-cur: #26272a;
+	--c-tag: #6cc7f0;
+	--c-attr: #cf9a67;
+	--c-str: #f0857a;
+	--c-com: #7f8b98;
+	--c-kw: #f277b0;
+	--c-num: #d5c471;
+	--c-fn: #74c2b0;
+	--c-sel: #b9a6f5;
+}
+[hidden] {
+	display: none !important;
+}
+body {
+	display: flex;
+	flex-direction: column;
+	font-size: 13px;
+}
+
+/* ── the bar ── */
+/* the window's top row (frame.css, z-bar), its tools in groups on glass */
+.bar {
+	border-bottom: 1px solid var(--z-hair);
+	background: var(--z-window);
+}
+.where {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 0 8px;
+}
+.name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 500;
+}
+.net {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	height: 22px;
+	padding: 0 8px 0 6px;
+	border-radius: var(--z-r-button);
+	background: var(--z-fill);
+	color: var(--z-soft);
+	font-size: 12px;
+	white-space: nowrap;
+}
+.net.off {
+	background: color-mix(in srgb, var(--z-orange) 18%, transparent);
+	color: var(--z-ink);
+}
+.zoom {
+	flex: none;
+	display: flex;
+	align-items: center;
+}
+.zoom .level {
+	min-width: 44px;
+	height: 26px;
+	padding: 0 4px;
+	border-radius: var(--z-r-button);
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	color: var(--z-soft);
+}
+.zoom .level:hover {
+	background: var(--z-fill);
+	color: var(--z-ink);
+}
+.sep {
+	flex: none;
+	width: 1px;
+	height: 16px;
+	margin: 0 5px;
+	background: var(--z-hair);
+}
+.tool .badge {
+	position: absolute;
+	top: 0;
+	right: -3px;
+	min-width: 13px;
+	height: 13px;
+	padding: 0 3px;
+	border-radius: 7px;
+	background: var(--z-red);
+	color: #fff;
+	font-size: 9px;
+	font-weight: 600;
+	line-height: 13px;
+	text-align: center;
+}
+#consoleBtn {
+	position: relative;
+}
+
+/* ── the two panes ── */
+.work {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	position: relative;
+}
+.pane {
+	min-width: 0;
+	min-height: 0;
+	position: relative;
+}
+.pane.source {
+	flex: none;
+	width: 50%;
+	background: var(--ed-bg);
+}
+.pane.page {
+	flex: 1;
+	background: #fff;
+	overflow: hidden;
+}
+.pane.page iframe {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
+	transform-origin: 0 0;
+}
+.divider {
+	flex: none;
+	width: 7px;
+	margin: 0 -3px;
+	z-index: 3;
+	cursor: col-resize;
+	position: relative;
+}
+.divider::after {
+	content: "";
+	position: absolute;
+	inset: 0 3px;
+	background: var(--z-hair);
+	transition: background 0.15s;
+}
+.divider:hover::after,
+.divider:focus-visible::after,
+.divider.dragging::after {
+	background: var(--z-accent);
+}
+.divider:focus-visible {
+	outline: 0;
+}
+/* a narrow window shows one of the two; the page keeps its size underneath, so it goes on running as it is */
+.work.narrow .pane {
+	position: absolute;
+	inset: 0;
+	width: auto !important;
+}
+.work.narrow.editing .pane.page {
+	visibility: hidden;
+}
+
+/* ── the editor ── */
+.ed {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+}
+/* the text itself is CodeMirror's, which fills what is left under the tools */
+.ed-cm {
+	flex: 1;
+	min-height: 0;
+}
+.ed-tools {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	height: 32px;
+	padding: 0 8px;
+	border-bottom: 1px solid var(--z-hair);
+	background: var(--z-window);
+}
+.ed-sep {
+	width: 1px;
+	height: 16px;
+	margin: 0 5px;
+	background: var(--z-hair);
+}
+.ed-space {
+	flex: 1;
+}
+.ed-pos {
+	flex: none;
+	padding: 0 4px;
+	font-size: 11px;
+	color: var(--z-muted);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	min-width: 0;
+}
+.ed-find {
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 6px 8px;
+	border-bottom: 1px solid var(--z-hair);
+	background: var(--z-window);
+}
+.ed-find-row {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+}
+.ed-field {
+	flex: 1;
+	min-width: 40px;
+	height: 26px;
+	padding: 0 8px;
+	margin-right: 4px;
+	border: 1px solid var(--z-hair);
+	border-radius: var(--z-r-button);
+	background: var(--z-control);
+	color: var(--z-ink);
+	font: inherit;
+}
+.ed-field:focus-visible {
+	outline: 2px solid color-mix(in srgb, var(--z-accent) 60%, transparent);
+	outline-offset: 0;
+}
+.ed-count {
+	flex: none;
+	min-width: 52px;
+	padding: 0 4px;
+	font-size: 11px;
+	color: var(--z-muted);
+	text-align: right;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.ed-count.none {
+	color: var(--z-red);
+}
+.ed-word {
+	flex: none;
+	height: 26px;
+	padding: 0 10px;
+	border-radius: var(--z-r-button);
+	background: var(--z-fill);
+	font-size: 12px;
+	font-weight: 500;
+	white-space: nowrap;
+}
+.ed-word:hover {
+	background: color-mix(in srgb, var(--z-ink) 9%, transparent);
+}
+.ed-scroll {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	background: var(--ed-bg);
+	cursor: text;
+}
+.ed-body {
+	position: relative;
+	box-sizing: border-box;
+	width: max-content;
+	min-width: 100%;
+	min-height: 100%;
+	padding: 6px 0 48px;
+	--gw: calc(var(--digits, 2) * 1ch + 24px);
+	font: 12.5px/1.6 var(--mono);
+	font-variant-ligatures: none;
+	tab-size: 4;
+	counter-reset: line;
+	color: var(--z-ink);
+}
+.ed.wrap .ed-body {
+	width: 100%;
+}
+.ed-cur {
+	position: absolute;
+	left: 0;
+	right: 0;
+	background: var(--ed-cur);
+	pointer-events: none;
+}
+.ed-text {
+	position: absolute;
+	top: 6px;
+	left: var(--gw);
+	width: calc(100% - var(--gw));
+	height: calc(100% - 6px);
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0 24px 0 0;
+	border: 0;
+	outline: 0;
+	resize: none;
+	overflow: hidden;
+	background: transparent;
+	color: transparent;
+	caret-color: var(--z-ink);
+	font: inherit;
+	font-variant-ligatures: none;
+	tab-size: 4;
+	letter-spacing: 0;
+	white-space: pre;
+	overflow-wrap: normal;
+	z-index: 1;
+}
+.ed-text:focus-visible {
+	outline: 0;
+}
+.ed-text::selection {
+	background: color-mix(in srgb, var(--z-accent) 26%, transparent);
+	color: transparent;
+}
+.ed-lines {
+	position: relative;
+	z-index: 2;
+	pointer-events: none;
+}
+.row {
+	position: relative;
+	padding: 0 24px 0 var(--gw);
+	min-height: 1.6em;
+	white-space: pre;
+	counter-increment: line;
+}
+/* The line's number. With long lines left unwrapped it stays at the left edge while the code
+   scrolls under it; with wrapping there is nothing to scroll, and it must not take part in the
+   line breaking, so it is laid outside the text. */
+.row::before {
+	content: counter(line);
+	display: inline-block;
+	position: sticky;
+	left: 0;
+	box-sizing: border-box;
+	width: var(--gw);
+	margin-left: calc(-1 * var(--gw));
+	padding-right: 12px;
+	text-align: right;
+	color: var(--z-muted);
+	background: var(--ed-bg);
+	font-variant-numeric: tabular-nums;
+	user-select: none;
+}
+.ed.wrap .row,
+.ed.wrap .ed-text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.ed.wrap .row::before {
+	position: absolute;
+	margin-left: 0;
+	background: none;
+}
+.t-tag { color: var(--c-tag); }
+.t-attr { color: var(--c-attr); }
+.t-str, .t-re { color: var(--c-str); }
+.t-com, .t-doctype { color: var(--c-com); }
+.t-com { font-style: italic; }
+.t-kw, .t-atom, .t-at { color: var(--c-kw); }
+.t-num, .t-ent { color: var(--c-num); }
+.t-fn { color: var(--c-fn); }
+.t-prop { color: var(--c-tag); }
+.t-sel { color: var(--c-sel); }
+::highlight(zimmo-find) {
+	background: color-mix(in srgb, var(--z-orange) 34%, transparent);
+}
+::highlight(zimmo-found) {
+	background: color-mix(in srgb, var(--z-orange) 78%, transparent);
+	color: #1d1d1f;
+}
+
+/* ── the console ── */
+.console {
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	height: clamp(96px, 32%, 230px);
+	border-top: 1px solid var(--z-hair);
+	background: var(--z-window);
+}
+.console header {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 28px;
+	padding: 0 6px 0 12px;
+	border-bottom: 1px solid var(--z-hair);
+	font-size: 12px;
+	font-weight: 600;
+}
+.console header .count {
+	font-weight: 400;
+	color: var(--z-muted);
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.logs {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	font: 12px/1.5 var(--mono);
+}
+.logs:focus-visible {
+	outline-offset: -2px;
+}
+.log {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 3px 10px 3px 12px;
+	border-bottom: 1px solid var(--z-hair);
+}
+.log svg {
+	flex: none;
+	margin-top: 2px;
+	color: var(--z-muted);
+}
+.log.error {
+	background: color-mix(in srgb, var(--z-red) 7%, transparent);
+}
+.log.error svg {
+	color: var(--z-red);
+}
+.log.warn {
+	background: color-mix(in srgb, var(--z-orange) 9%, transparent);
+}
+.log.warn svg {
+	color: var(--z-orange);
+}
+.log .words {
+	flex: 1;
+	min-width: 0;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	user-select: text;
+}
+.log .times {
+	flex: none;
+	padding: 0 5px;
+	border-radius: 7px;
+	background: var(--z-fill);
+	color: var(--z-soft);
+	font-size: 10px;
+}
+.log .at {
+	flex: none;
+	color: var(--z-accent);
+	font: 500 11px/1.6 "Inter", system-ui, sans-serif;
+	border-radius: 4px;
+	padding: 0 4px;
+}
+.log .at:hover {
+	text-decoration: underline;
+}
+.logs .none {
+	padding: 14px 12px;
+	color: var(--z-muted);
+	font: 12px/1.4 "Inter", system-ui, sans-serif;
+}
+
+/* ── narrow windows: the words go, the buttons stay ── */
+@media (max-width: 520px) {
+	.net span {
+		display: none;
+	}
+	.net {
+		padding: 0 5px;
+	}
+	.zoom .level {
+		min-width: 38px;
+	}
+}
+@media (max-width: 400px) {
+	.name {
+		display: none;
+	}
+	.bar {
+		padding: 0 5px;
+	}
+	.sep {
+		margin: 0 2px;
+	}
+	.ed-pos {
+		display: none;
+	}
+	.ed-count {
+		min-width: 0;
+	}
+}

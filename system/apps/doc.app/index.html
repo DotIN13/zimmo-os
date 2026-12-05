@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Notes</title>
+		<link rel="stylesheet" href="@lib/frame.css" />
+		<script src="@lib/zimmo.js"></script>
+		<script src="@lib/regions.js"></script>
+		<script type="module" crossorigin src="./assets/index-BTitYckZ.js"></script>
+		<link rel="stylesheet" crossorigin href="./assets/index-BIZPitT6.css">
+	</head>
+	<body>
+		<!-- The toolbar is the window's top row, beside its buttons: the window is dragged by it (frame.css, z-bar). -->
+		<div id="bar" class="z-bar z-lead" data-z-drag role="toolbar" aria-label="Formatting" aria-orientation="horizontal"></div>
+		<div id="find" role="search" aria-label="Find and replace" hidden>
+			<div class="row">
+				<label class="field z-field"><input id="q" type="text" placeholder="Find" aria-label="Find" autocomplete="off" spellcheck="false" /><span id="hits" aria-live="polite"></span></label>
+				<button type="button" class="tb z-tool" id="q-case" aria-pressed="false" title="Match capitals" aria-label="Match capitals"></button>
+				<button type="button" class="tb z-tool" id="q-prev" title="Previous (Shift Enter)" aria-label="Previous match"></button>
+				<button type="button" class="tb z-tool" id="q-next" title="Next (Enter)" aria-label="Next match"></button>
+				<button type="button" class="tb z-tool" id="q-close" title="Close (Esc)" aria-label="Close find"></button>
+			</div>
+			<div class="row">
+				<label class="field z-field"><input id="r" type="text" placeholder="Replace with" aria-label="Replace with" autocomplete="off" spellcheck="false" /></label>
+				<button type="button" class="pill z-button" id="r-one">Replace</button>
+				<button type="button" class="pill z-button" id="r-all">All</button>
+			</div>
+		</div>
+		<div id="scroll">
+			<div id="doc"></div>
+		</div>
+		<div id="status">
+			<span id="count"></span>
+			<span id="who"></span>
+		</div>
+		<div id="say" class="z-toast" role="status" aria-live="polite"></div>
+		<div id="pops"></div>
+		<input id="file" type="file" accept="image/*" multiple hidden />
+	</body>
+</html>

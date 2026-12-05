@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "required": ["catalog", "spec", "data"],
+  "properties": {
+    "catalog": { "type": "string", "x-merge": "reject" },
+    "spec": { "type": "object", "required": ["type"], "x-merge": "path" },
+    "data": {
+      "type": "object",
+      "x-merge": "path",
+      "properties": { "view": { "x-merge": "last" } },
+      "additionalProperties": {
+        "x-merge": "last",
+        "items": {
+          "x-merge": "path",
+          "properties": { "label": { "x-merge": "path" }, "done": { "x-merge": "last" }, "note": { "x-merge": "last" } },
+          "additionalProperties": { "x-merge": "last" }
+        },
+        "additionalProperties": { "x-merge": "last" }
+      }
+    }
+  }
+}

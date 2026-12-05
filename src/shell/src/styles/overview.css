@@ -1,0 +1,164 @@
+/* ── workspaces overview ───────────────────────────────────────────────────── */
+
+.overview {
+	position: absolute;
+	inset: 0;
+	z-index: 55;
+	display: flex;
+	flex-direction: column;
+	background: inherit;
+	animation: fade-in 0.22s both;
+}
+.overview-bar {
+	display: flex;
+	justify-content: center;
+	align-items: flex-end;
+	gap: 28px;
+	padding: 24px 0 12px;
+	flex: none;
+	animation: drop-in 0.45s var(--ease) both;
+}
+.space {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	position: relative;
+}
+.space .thumb {
+	width: 200px;
+	height: 125px;
+	border-radius: var(--r-menu);
+	background: center / cover;
+	border: 1px solid #ffffff80;
+	box-shadow: 0 6px 18px #1b2a4a33;
+	position: relative;
+	overflow: hidden;
+	transition: transform 0.25s var(--spring), border-color 0.2s;
+}
+.space.current .thumb {
+	border: 3px solid #fff;
+}
+.space.drop .thumb {
+	outline: 3px solid var(--blue);
+}
+.space .thumb i {
+	position: absolute;
+	border-radius: 3px;
+	background: #fbfbfdcc;
+	box-shadow: 0 1px 3px #1b2a4a33;
+}
+.space .name {
+	font-size: 13px;
+	font-weight: 500;
+	border: 0;
+	background: none;
+	text-align: center;
+	width: 180px;
+	outline: 0;
+	user-select: text;
+}
+.space.current .name {
+	font-weight: 600;
+}
+.space .remove {
+	position: absolute;
+	left: -8px;
+	top: -8px;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: #1d1d1fcc;
+	color: #fff;
+	display: none;
+	align-items: center;
+	justify-content: center;
+}
+.space:hover .remove {
+	display: inline-flex;
+}
+.space-add {
+	width: 54px;
+	height: 125px;
+	border-radius: var(--r-menu);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	margin-bottom: 25px;
+	color: var(--soft);
+}
+.spread {
+	flex: 1;
+	position: relative;
+	min-height: 0;
+}
+.spread-item {
+	position: absolute;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	transform-origin: 0 0;
+	transition: transform 0.5s var(--spring), opacity 0.3s;
+}
+.spread-item:hover,
+.spread-item:focus-visible {
+	outline: 0;
+}
+.spread-item:hover .spread-win,
+.spread-item:focus-visible .spread-win {
+	box-shadow: 0 0 0 4px #ffffffb3, 0 18px 44px #1b2a4a40;
+}
+.spread-win {
+	border-radius: calc(var(--r) * 0.7);
+	background: var(--window) center / cover;
+	box-shadow: 0 18px 44px #1b2a4a40;
+	padding: 16px 20px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	overflow: hidden;
+	text-align: left;
+	transition: box-shadow 0.2s;
+}
+.space .thumb:hover {
+	transform: scale(1.04);
+}
+.spread-win .lights {
+	display: flex;
+	gap: 9px;
+}
+.spread-win .lights i {
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: #d1d1d6;
+	border: 0.5px solid #0000001a;
+}
+.spread-win.front .lights i:nth-child(1) {
+	background: #ff5f57;
+}
+.spread-win.front .lights i:nth-child(2) {
+	background: #febc2e;
+}
+.spread-win.front .lights i:nth-child(3) {
+	background: #28c840;
+}
+.spread-win b {
+	font-size: 18px;
+	font-weight: 700;
+}
+.spread-win .line {
+	height: 9px;
+	border-radius: 5px;
+	background: #0000000d;
+	flex: none;
+}
+.spread-win .line.short {
+	width: 140px;
+}
+.spread-item > span {
+	font-size: 13px;
+	font-weight: 600;
+}
+

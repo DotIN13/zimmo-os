@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<title>Web page</title>
+<link rel="stylesheet" href="@lib/frame.css" />
+<link rel="stylesheet" href="style.css" />
+<!-- this page says which of its parts the window is dragged by: its bar, less the bar's controls -->
+<script src="@lib/regions.js"></script>
+<body>
+	<!-- The tools are the window's top row, beside its buttons (frame.css, z-bar): the window is dragged by this bar. -->
+	<div class="bar z-bar z-lead" data-z-drag role="toolbar" aria-label="Page tools">
+		<span class="z-group">
+			<button class="tool z-tool" id="back" type="button" disabled></button>
+			<button class="tool z-tool" id="forward" type="button" disabled></button>
+			<button class="tool z-tool" id="reload" type="button"></button>
+		</span>
+		<div class="where">
+			<span class="name" id="name"></span>
+			<span class="net" id="net" role="status" hidden></span>
+		</div>
+		<div class="zoom z-group" role="group" aria-label="Zoom">
+			<button class="tool z-tool" id="zoomOut" type="button"></button>
+			<button class="level" id="zoomLevel" type="button" title="Actual size" aria-label="Actual size">100%</button>
+			<button class="tool z-tool" id="zoomIn" type="button"></button>
+		</div>
+		<span class="z-group">
+			<button class="tool z-tool" id="consoleBtn" type="button" aria-pressed="false"></button>
+			<button class="tool z-tool" id="sourceBtn" type="button" aria-pressed="false"></button>
+		</span>
+	</div>
+	<div class="work" id="work">
+		<section class="pane source" id="sourcePane" aria-label="Source" hidden></section>
+		<div class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="Width of the source" tabindex="0" hidden></div>
+		<section class="pane page" id="pagePane" aria-label="Page"></section>
+	</div>
+	<section class="console" id="console" aria-label="Console" hidden>
+		<header>
+			Console
+			<span class="count" id="logCount"></span>
+			<button class="tool z-tool" id="clearLogs" type="button"></button>
+			<button class="tool z-tool" id="closeLogs" type="button"></button>
+		</header>
+		<div class="logs" id="logs" role="log" aria-label="What the page logged" tabindex="0"></div>
+	</section>
+</body>
+<script type="module">
+	// The window's frame, the keeper. It draws the tools (the bar, the source editor, the console) and
+	// keeps two frames inside it, carrying every message between them and the shell:
+	//
+	//   page.html     the file's HTML drawn as it is, with its own scripts: the page. Its summary and
+	//                 snapshot are the window's, and it carries out click, fill, select, snapshot.
+	//   bridge.html   shows nothing; it holds the bridge (zimmo.js) for the source editor, so the
+	//                 person's typing reaches the Core as text splices in the bridge's own order.
+	//
+	// A page with scripts cannot be drawn twice in one document: what its scripts declared (const,
+	// let, class) and started (timers, listeners) is still there, so a second drawing fails or runs
+	// double. When such a page changes, the page frame is made again and this one stays. The shell
+	// keeps talking to the same frame, and what the Core asks of the page meanwhile waits here for
+	// the new page instead of being lost with the old one.
+	//
+	// Both frames speak the bridge's messages ({ zimmo: true, … }), so their ids are told apart on
+	// the way out ("b:" the editor's, "p<n>:" the nth page's, "k:" the keeper's own asks of the shell)
+	// and each answer goes back to the one that asked. The page is the file's own code and is not
+	// trusted: a message counts by which frame it came from, never by what it says, and the page has
+	// no word that reaches the editor's frame.
+	import { createEditor, diffAt } from "./editor.js";
+	import { icon } from "./icons.js";
+
+	const $ = (id) => document.getElementById(id);
+	const scripted = (source) => /<script[\s>]/i.test(source ?? "");
+	const plain = (s) => String(s ?? "").replace(/\r\n?/g, "\n");
+	const PAUSE = 350; // how long after the last key the page is drawn again
+	const ZOOMS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+
+	// made at the end, once this page is listening: its first word must not be missed
+	const bridge = Object.assign(document.createElement("iframe"), { title: "The line to ZimmoOS", hidden: true });
+	let init = null; // the shell's first word: the file, the person, the look
+	let theme = null;
+	let started = false; // the source has arrived
+	let source = ""; // the source as the editor has it
+	let rev = 0;
+	let crlf = false; // the file still has Windows line ends, which a text box does not keep
+	let sent = 0; // edits made here and handed to the bridge
+	// The source the editor and the Core last agreed on. What the editor holds beyond it has not
+	// been sent yet. One change is on its way at a time (`flying` is the text it was made from the
+	// editor at): the next is worked out from what the Core holds once that one is back, so a
+	// change is always written on the Core's own text, whoever else typed meanwhile.
+	let agreed = "";
+	let agreedRev = 0; // the Core's revision `agreed` is: a change is written on it, and says so
+	let flying = null;
+	let refusedAt = null; // the text a refused change was made at: it is not offered again as it is
+	let stale = false; // the bridge's last word was older than an edit made here: a newer one is on its way
+	let syncing = 0; // changes passed to the bridge whose state has not come back yet
+	const settled = []; // what waits for those: asks of the page must not overtake the change before them
+	let network = true;
+
+	// ── the page frame ──
+	let inner = null;
+	let gen = 0; // which page this is, counted
+	let pageSource = null; // the source the page was last given; null until it has its first state
+	let pageWaiting = false; // it asked for its state before there was one
+	let ready = false; // the page has set up its actions
+	let due = false; // a new page is to be loaded once the old one has answered what it was asked
+	const held = []; // asks waiting for the page
+	const asked = new Set(); // asks the page has not answered yet
+	let lastScroll = { x: 0, y: 0 }; // how far down the page was, to put a redrawn page back there
+	let showTimer = 0;
+
+	const toShell = (m) => parent.postMessage(m, "*");
+	const toBridge = (m) => bridge.contentWindow?.postMessage(m, "*");
+	const toPage = (m) => inner?.contentWindow?.postMessage(m, "*");
+
+	function load() {
+		clearTimeout(load.timer);
+		inner?.remove();
+		pageSource = null;
+		pageWaiting = ready = due = false;
+		asked.clear();
+		gen++;
+		inner = document.createElement("iframe");
+		inner.title = "The page";
+		inner.src = "page.html";
+		$("pagePane").append(inner);
+		zoom(view.zoom, false);
+		places({ back: false, forward: false });
+		clearLogs();
+	}
+	function give(m) {
+		asked.add(m.call);
+		toPage(m);
+	}
+	// a page still answering is given a moment to finish, then replaced whatever it is doing
+	function renew() {
+		if (!asked.size) return load();
+		due = true;
+		clearTimeout(load.timer);
+		load.timer = setTimeout(load, 3000);
+	}
+	function startPage() {
+		pageWaiting = false;
+		pageSource = source;
+		toPage({ ...init, zimmo: true, type: "init", state: { source }, rev, theme: theme ?? init.theme });
+	}
+	/** Shows the page the source as it is now: drawn in place when it is plain markup, in a fresh frame when it has scripts. */
+	function show() {
+		clearTimeout(showTimer);
+		showTimer = 0;
+		if (!inner || pageSource === null || source === pageSource) return; // a page with no state yet gets the newest with it
+		if (scripted(pageSource) || scripted(source)) return renew();
+		pageSource = source;
+		toPage({ zimmo: true, type: "sync", state: { source }, rev, ops: [], actor: null, own: false });
+	}
+	const showSoon = () => {
+		clearTimeout(showTimer);
+		showTimer = setTimeout(show, PAUSE);
+	};
+
+	// ── the three lines: the shell, the bridge frame, the page ──
+
+	addEventListener("message", (event) => {
+		const m = event.data;
+		if (!m || typeof m !== "object") return;
+		if (event.source === parent) return void (m.zimmo && fromShell(m));
+		if (event.source === bridge.contentWindow) return void fromBridge(m);
+		if (inner && event.source === inner.contentWindow) return void fromPage(m);
+	});
+
+	function fromShell(m) {
+		if (m.type === "init") {
+			init = m;
+			look(m.theme);
+			toBridge(m);
+			named(m.file);
+		} else if (m.type === "sync") {
+			if (!init) return; // the bridge has no state yet; the one on its way to it is newer than this
+			syncing++;
+			toBridge(m);
+		} else if (m.type === "result") {
+			const id = String(m.id);
+			if (id.startsWith("b:")) toBridge({ ...m, id: Number(id.slice(2)) });
+			else if (id.startsWith("k:")) answered(m);
+			else if (id.startsWith(`p${gen}:`)) toPage({ ...m, id: Number(id.slice(id.indexOf(":") + 1)) });
+		} else if (m.type === "theme") {
+			look(m.theme);
+			toPage(m);
+		} else if (m.type === "act") {
+			// behind the change that came before it, which is still on its way through the bridge
+			if (syncing || stale) {
+				settled.push(m);
+				// should that state never come back, the ask is carried out all the same
+				setTimeout(() => settled.includes(m) && (settled.splice(settled.indexOf(m), 1), (syncing = 0), act(m)), 1500);
+			} else act(m);
+		}
+	}
+
+	function fromBridge(m) {
+		if (m.zimmo) {
+			// what its bridge sends for the shell: asking for the state, and the editor's changes. Its
+			// summary and snapshot (of nothing) are dropped: the page's are the window's.
+			if (m.type === "ready") toShell(m);
+			else if (m.type === "change") toShell({ ...m, id: `b:${m.id}` });
+			return;
+		}
+		if (!m.zimmoBridge) return;
+		if (m.type === "refused") {
+			if (m.n === sent && flying !== null) (refusedAt = flying), (flying = null);
+			return void toBridge({ zimmoKeeper: true, type: "state?" });
+		}
+		if (m.type === "settled") {
+			if (m.n !== sent || flying === null) return;
+			// our change is in, and so is whatever others changed meanwhile
+			const was = flying;
+			flying = null;
+			absorb(was, plain(m.source));
+			agreedRev = m.rev;
+			return void push();
+		}
+		if (m.type !== "state") return;
+		if (m.changed && syncing > 0) syncing--;
+		rev = m.rev;
+		if (m.seen < sent) {
+			// edits made here since are not in it: taking it would undo them. Ask again, behind them.
+			stale = true;
+			return void toBridge({ zimmoKeeper: true, type: "state?" });
+		}
+		stale = false;
+		const next = plain(m.source);
+		crlf = next !== m.source;
+		// with nothing of ours on its way, what the bridge holds is the Core's own source at this revision
+		if (flying === null) agreedRev = m.rev;
+		if (!started) {
+			started = true;
+			source = agreed = next;
+			editor.setText(next);
+			$("sourcePane").inert = false;
+			if (pageWaiting) startPage();
+		} else if (flying === null && next !== agreed) {
+			// someone else's change: into the editor, and onto the page at once. (While a change of ours
+			// is on its way, what the bridge holds is not yet the Core's own text: it is taken when ours is back.)
+			absorb(agreed, next);
+			push();
+		}
+		if (!syncing) for (const waiting of settled.splice(0)) act(waiting);
+	}
+
+	function fromPage(m) {
+		if (m.zimmoPage) return void pageSays(m);
+		if (!m.zimmo) return;
+		if (m.type === "ready") {
+			pageWaiting = true;
+			if (started) startPage();
+		} else if (m.type === "expose") {
+			toShell(m);
+			ready = true;
+			if (lastScroll.x || lastScroll.y) toPage({ zimmoKeeper: true, type: "scroll", ...lastScroll });
+			for (const ask of held.splice(0)) give(ask);
+		} else if (m.type === "acted") {
+			toShell(m);
+			asked.delete(m.call);
+			if (due && !asked.size) load();
+		} else if (m.type === "change" || m.type === "host") {
+			// the page's own script may change its file or ask the shell, as any page may
+			toShell({ ...m, id: `p${gen}:${m.id}` });
+		} else if (m.type === "regions") {
+			// what the window is dragged by is this frame's to say (its bar), never the page's own code
+		} else toShell(m); // its summary and snapshot, a button pressed, a size
+	}
+
+	// ── asks of the shell that are the keeper's own ──
+
+	const asks = new Map();
+	let askSeq = 0;
+	function host(method, args = {}) {
+		const id = `k:${++askSeq}`;
+		toShell({ zimmo: true, type: "host", id, method, args });
+		return new Promise((resolve, reject) => asks.set(id, { resolve, reject }));
+	}
+	function answered(m) {
+		const waiter = asks.get(m.id);
+		asks.delete(m.id);
+		if (!waiter) return;
+		if (m.error) waiter.reject(Object.assign(new Error(m.error.message), m.error));
+		else waiter.resolve(m.result);
+	}
+
+	// ── what an agent asks of the window ──
+
+	const done = (call, result) => toShell({ zimmo: true, type: "acted", call, result });
+	const failed = (call, error) => toShell({ zimmo: true, type: "acted", call, error });
+	function act(m) {
+		if (m.action === "console") return done(m.call, { value: { network: network ? "on" : "off", entries: logs.slice(-100).map(({ level, text, line, times }) => ({ level, text, ...(line ? { line } : {}), ...(times > 1 ? { times } : {}) })) } });
+		if (m.action === "reload") return renew(), done(m.call, { value: { reloaded: true } });
+		if (m.action === "replace") {
+			try {
+				return done(m.call, replaceOps(m.input ?? {}));
+			} catch (err) {
+				return failed(m.call, err.message);
+			}
+		}
+		// the rest are the page's. It is shown the newest source first, so a click lands on what is there now.
+		if (showTimer) show();
+		if (!ready || due) return void held.push(m);
+		give(m);
+	}
+	/** `old` found in the source and replaced by `new`: the splices that do it, last match first so the places hold. */
+	function replaceOps({ old, new: put, all }) {
+		if (typeof old !== "string" || !old) throw new Error('"replace" needs the text to find, as "old"');
+		if (crlf) throw new Error("This file has Windows line ends; replace it with set_source, or with file_replace on the file");
+		const found = [];
+		for (let at = source.indexOf(old); at >= 0; at = source.indexOf(old, at + old.length)) found.push(at);
+		if (!found.length) throw new Error(`"${old.slice(0, 60)}" is not in the source`);
+		if (found.length > 1 && !all) throw new Error(`"${old.slice(0, 60)}" is in the source ${found.length} times; give more of the text around it, or set all`);
+		return { ops: found.reverse().map((at) => ({ op: "text", path: "/source", at, del: old.length, ins: String(put ?? "") })), value: { replaced: found.length } };
+	}
+
+	// ── the look ──
+
+	function look(t) {
+		if (!t) return;
+		theme = t;
+		const root = document.documentElement;
+		root.dataset.theme = t.mode === "dark" ? "dark" : "light";
+		if (t.accent) root.style.setProperty("--z-accent", t.accent);
+		for (const [k, v] of Object.entries(t.tokens ?? {})) root.style.setProperty(`--z-${k}`, v);
+	}
+	const named = (file) => (($("name").textContent = String(file ?? "").split("/").pop()), ($("name").title = String(file ?? "")));
+
+	// ── view settings: this browser keeps them for the file; none of them is the document ──
+
+	const view = { editor: false, wrap: false, zoom: 1, console: false, split: 0.5 };
+	let saveTimer = 0;
+	const save = () => {
+		clearTimeout(saveTimer);
+		saveTimer = setTimeout(() => host("view", { set: view }).catch(() => {}), 300);
+	};
+
+	function layout() {
+		const narrow = $("work").clientWidth < 620;
+		$("work").classList.toggle("narrow", narrow);
+		$("work").classList.toggle("editing", view.editor);
+		$("sourcePane").hidden = !view.editor;
+		$("divider").hidden = !view.editor || narrow;
+		$("sourcePane").style.width = `${view.split * 100}%`;
+		$("sourceBtn").setAttribute("aria-pressed", String(view.editor));
+		const label = view.editor ? (narrow ? "Show the page" : "Hide the source") : "Edit the source";
+		$("sourceBtn").title = label;
+		$("sourceBtn").setAttribute("aria-label", label);
+		$("console").hidden = !view.console;
+		$("consoleBtn").setAttribute("aria-pressed", String(view.console));
+		editor.refresh();
+	}
+	function setEditor(on, focus = true) {
+		view.editor = on;
+		layout();
+		save();
+		if (on && focus) editor.focus();
+	}
+	function setConsole(on) {
+		view.console = on;
+		layout();
+		countLogs();
+		save();
+		if (on) $("logs").scrollTop = $("logs").scrollHeight;
+	}
+
+	function zoom(to, keep = true) {
+		view.zoom = ZOOMS.includes(to) ? to : 1;
+		const z = view.zoom;
+		if (inner) Object.assign(inner.style, { width: `${100 / z}%`, height: `${100 / z}%`, transform: z === 1 ? "" : `scale(${z})` });
+		$("zoomLevel").textContent = `${Math.round(z * 100)}%`;
+		$("zoomOut").disabled = z <= ZOOMS[0];
+		$("zoomIn").disabled = z >= ZOOMS.at(-1);
+		if (keep) save();
+	}
+	const zoomBy = (by) => zoom(ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, ZOOMS.indexOf(view.zoom) + by))]);
+
+	function places({ back, forward }) {
+		$("back").disabled = !back;
+		$("forward").disabled = !forward;
+	}
+
+	// ── the network switch: the window's, set outside it; the page's author sees it here ──
+
+	function drawNetwork() {
+		const net = $("net");
+		net.hidden = false;
+		net.classList.toggle("off", !network);
+		net.innerHTML = icon(network ? "globe" : "globe-off", 13);
+		net.append(Object.assign(document.createElement("span"), { textContent: network ? "Network on" : "Network off" }));
+		net.title = network ? "This window may reach the web, through ZimmoOS's proxy." : "This window's network is switched off: the page reaches nothing outside.";
+		net.setAttribute("aria-label", net.title);
+	}
+	function checkWindow() {
+		return host("window").then(
+			(w) => {
+				if (w.file) named(w.file);
+				if (network !== (w.network !== false) || $("net").hidden) ((network = w.network !== false), drawNetwork());
+			},
+			() => {},
+		);
+	}
+
+	// ── the console ──
+
+	const logs = [];
+	const LEVEL = { error: "octagon-x", warn: "triangle-alert", info: "info", log: "chevron-right" };
+	function clearLogs() {
+		logs.length = 0;
+		$("logs").replaceChildren(Object.assign(document.createElement("p"), { className: "none", textContent: "Nothing logged yet. What the page writes with console.log, and its errors, show here." }));
+		countLogs();
+	}
+	function countLogs() {
+		const errors = logs.filter((l) => l.level === "error").reduce((n, l) => n + l.times, 0);
+		$("logCount").textContent = !logs.length ? "" : errors ? `${errors} ${errors === 1 ? "error" : "errors"}` : `${logs.length} ${logs.length === 1 ? "line" : "lines"}`;
+		$("consoleBtn").querySelector(".badge")?.remove();
+		if (errors && !view.console) $("consoleBtn").append(Object.assign(document.createElement("span"), { className: "badge", textContent: errors > 99 ? "99+" : String(errors) }));
+		const label = `${view.console ? "Hide" : "Show"} the console${errors ? `, ${errors} ${errors === 1 ? "error" : "errors"}` : ""}`;
+		$("consoleBtn").title = label;
+		$("consoleBtn").setAttribute("aria-label", label);
+	}
+	function log(entry) {
+		const level = LEVEL[entry.level] ? entry.level : "log";
+		const text = String(entry.text ?? "").slice(0, 4000);
+		const line = Number.isInteger(entry.line) && entry.line > 0 ? entry.line : null;
+		const last = logs[logs.length - 1];
+		const box = $("logs");
+		const pinned = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+		if (last && last.level === level && last.text === text && last.line === line) {
+			// the same line again is counted, not repeated
+			last.times++;
+			let times = last.el.querySelector(".times");
+			if (!times) last.el.querySelector(".words").after((times = Object.assign(document.createElement("span"), { className: "times" })));
+			times.textContent = String(last.times);
+			times.title = `${last.times} times`;
+		} else {
+			if (!logs.length) box.replaceChildren();
+			const el = document.createElement("div");
+			el.className = `log ${level}`;
+			el.innerHTML = icon(LEVEL[level], 12);
+			el.setAttribute("aria-label", `${level}: ${text.slice(0, 200)}`);
+			el.append(Object.assign(document.createElement("span"), { className: "words", textContent: text }));
+			if (line) {
+				const go = Object.assign(document.createElement("button"), { className: "at", type: "button", textContent: `Line ${line}`, title: `Show line ${line} in the source` });
+				go.onclick = () => (setEditor(true, false), editor.gotoLine(line, Number.isInteger(entry.col) ? entry.col : 1));
+				el.append(go);
+			}
+			logs.push({ level, text, line, times: 1, el });
+			box.append(el);
+			if (logs.length > 500) logs.shift().el.remove();
+		}
+		if (pinned) box.scrollTop = box.scrollHeight;
+		countLogs();
+	}
+
+	/** What the page tells of itself. It is the file's own code, so every field is read as untrusted. */
+	function pageSays(m) {
+		if (m.type === "console") {
+			if (m.clear) return clearLogs();
+			if (m.kind !== "request") return log(m);
+			// a request that failed: the switch may be why, so it is read again first
+			const from = gen;
+			checkWindow().then(() => from === gen && log({ ...m, text: !network && !/switched off/.test(String(m.text)) ? `${m.text}: this window's network is switched off` : m.text }));
+		} else if (m.type === "places") places({ back: m.back === true, forward: m.forward === true });
+		else if (m.type === "scroll") lastScroll = { x: Number(m.x) || 0, y: Number(m.y) || 0 };
+		else if (m.type === "key") zoomKey(String(m.key));
+	}
+
+	// ── the tools ──
+
+	const editor = createEditor($("sourcePane"), {
+		onEdit() {
+			// the page follows the typing at once; the Core gets it as one splice, when none is on its way
+			source = editor.text();
+			refusedAt = null;
+			showSoon();
+			queueMicrotask(push);
+		},
+		onView({ wrap }) {
+			view.wrap = wrap;
+			save();
+		},
+	});
+
+	/** Sends what the editor holds beyond the agreed source, as the smallest splice. One at a time. */
+	function push() {
+		if (!started || flying !== null) return;
+		const text = editor.text();
+		if (text === agreed || text === refusedAt) return;
+		const { at, del, ins } = diffAt(agreed, text);
+		const ops = [];
+		// Windows line ends go first, as one change, so that this splice and the Core's text agree on every place
+		if (crlf) (ops.push({ op: "replace", path: "/source", value: agreed }), (crlf = false));
+		ops.push({ op: "text", path: "/source", at, del, ins });
+		flying = text;
+		toBridge({ zimmoKeeper: true, type: "change", n: ++sent, ops, base: agreedRev });
+	}
+
+	/**
+	 * The Core's source moved from `base` (what the editor's unsent words are measured against) to
+	 * `truth`. Others' words go into the editor where they belong; what the person typed and has
+	 * not sent yet stays, carried past them.
+	 */
+	function absorb(base, truth) {
+		agreed = truth;
+		const text = editor.text();
+		if (truth === base || text === truth) return;
+		if (text === base) editor.applyRemote(truth);
+		else {
+			const theirs = diffAt(base, truth);
+			const mine = diffAt(base, text);
+			const at = mine.at <= theirs.at ? mine.at : mine.at >= theirs.at + theirs.del ? mine.at + theirs.ins.length - theirs.del : theirs.at + theirs.ins.length;
+			editor.applyRemote(truth.slice(0, at) + mine.ins + truth.slice(Math.min(truth.length, at + mine.del)));
+		}
+		source = editor.text();
+		show();
+	}
+
+	const button = (id, name, label, run) => {
+		const b = $(id);
+		b.innerHTML = icon(name, 15);
+		if (label) (b.title = label), b.setAttribute("aria-label", label);
+		b.onclick = run;
+	};
+	button("back", "arrow-left", "Back, to the place in the page you were at", () => toPage({ zimmoKeeper: true, type: "back" }));
+	button("forward", "arrow-right", "Forward", () => toPage({ zimmoKeeper: true, type: "forward" }));
+	button("reload", "rotate-cw", "Reload the page", () => (renew(), checkWindow()));
+	button("zoomOut", "minus", "Smaller", () => zoomBy(-1));
+	button("zoomIn", "plus", "Larger", () => zoomBy(1));
+	$("zoomLevel").onclick = () => zoom(1);
+	button("consoleBtn", "terminal", null, () => setConsole(!view.console));
+	button("sourceBtn", "code", null, () => setEditor(!view.editor));
+	button("clearLogs", "trash-2", "Clear the console", clearLogs);
+	button("closeLogs", "x", "Hide the console", () => setConsole(false));
+
+	const zoomKey = (key) => (key === "0" ? zoom(1) : zoomBy(key === "-" ? -1 : 1));
+	addEventListener("keydown", (e) => {
+		const mod = e.metaKey || e.ctrlKey;
+		if (!mod || e.altKey) return;
+		// the browser's own Save and zoom would act on the whole desktop
+		if (e.code === "KeyS") e.preventDefault();
+		else if (["=", "+", "-", "0"].includes(e.key)) (e.preventDefault(), zoomKey(e.key));
+	});
+
+	// the line between the two panes is dragged, or moved with the arrow keys
+	const divider = $("divider");
+	divider.addEventListener("pointerdown", (e) => {
+		if (e.button !== 0) return;
+		e.preventDefault();
+		divider.setPointerCapture(e.pointerId);
+		divider.classList.add("dragging");
+		const box = $("work").getBoundingClientRect();
+		const move = (ev) => {
+			view.split = Math.max(0.2, Math.min(0.8, (ev.clientX - box.left) / box.width));
+			$("sourcePane").style.width = `${view.split * 100}%`;
+		};
+		const up = () => {
+			divider.removeEventListener("pointermove", move);
+			divider.classList.remove("dragging");
+			save();
+			editor.refresh();
+		};
+		divider.addEventListener("pointermove", move);
+		divider.addEventListener("pointerup", up, { once: true });
+		divider.addEventListener("pointercancel", up, { once: true });
+	});
+	divider.addEventListener("keydown", (e) => {
+		if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+		e.preventDefault();
+		view.split = Math.max(0.2, Math.min(0.8, view.split + (e.key === "ArrowLeft" ? -0.02 : 0.02)));
+		layout();
+		save();
+	});
+	new ResizeObserver(layout).observe($("work"));
+
+	// ── start ──
+
+	$("sourcePane").inert = true; // nothing can be typed until the source is here
+	bridge.src = "bridge.html";
+	document.body.append(bridge);
+	load();
+	layout();
+	countLogs();
+	host("view").then(
+		({ view: kept }) => {
+			if (!kept || typeof kept !== "object") return;
+			if (typeof kept.editor === "boolean") view.editor = kept.editor;
+			if (typeof kept.console === "boolean") view.console = kept.console;
+			if (typeof kept.wrap === "boolean") view.wrap = kept.wrap;
+			if (typeof kept.split === "number") view.split = Math.max(0.2, Math.min(0.8, kept.split));
+			editor.setWrap(view.wrap);
+			zoom(kept.zoom, false);
+			layout();
+			countLogs();
+		},
+		() => {},
+	);
+	checkWindow();
+	// the switch is flipped outside this window and nothing says so: look again now and then
+	setInterval(() => document.visibilityState === "visible" && checkWindow(), 5000);
+</script>
+</html>

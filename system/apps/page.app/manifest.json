@@ -1,0 +1,53 @@
+{
+  "id": "zimmo.page",
+  "name": "Page",
+  "icon": "icon-page",
+  "opens": [
+    {
+      "mime": "application/vnd.zimmo.jui+json",
+      "ext": ".jui",
+      "role": "edit"
+    }
+  ],
+  "creates": {
+    "ext": ".jui",
+    "state": {
+      "catalog": "zimmo/basic@1",
+      "spec": {
+        "type": "Stack",
+        "children": [
+          {
+            "type": "Heading",
+            "text": "Untitled"
+          }
+        ]
+      },
+      "data": {}
+    }
+  },
+  "schema": "schema.json",
+  "actions": "actions.json",
+  "entry": "index.html",
+  "file": {
+    "codec": "json"
+  },
+  "window": {
+    "w": 720,
+    "h": 520
+  },
+  "capabilities": [],
+  "runsOn": {
+    "browser": true,
+    "backend": "none",
+    "devices": [
+      "desktop",
+      "tablet",
+      "phone"
+    ],
+    "input": [
+      "pointer",
+      "touch",
+      "keyboard"
+    ]
+  }
+}

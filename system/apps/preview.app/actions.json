@@ -1,0 +1,83 @@
+{
+  "info": {
+    "description": "What this PDF is: its name, how many pages, the page being read, its own title and author, the first page's size in points, the outline's top entries, how many marks are on it, how many annotations it came with, and whether it has a form. Changes nothing.",
+    "page": true,
+    "reads": true,
+    "input": { "type": "object", "properties": {} }
+  },
+  "text": {
+    "description": "The words of a page as they read, or of pages `from` to `to`. Up to 40,000 letters a call; `cut` says when there was more. Changes nothing.",
+    "page": true,
+    "reads": true,
+    "input": { "type": "object", "properties": { "page": { "type": "integer" }, "from": { "type": "integer" }, "to": { "type": "integer" } } }
+  },
+  "find": {
+    "description": "Finds words anywhere in the PDF, capitals or not: each match with its page and the words around it, up to 50. Changes nothing.",
+    "page": true,
+    "reads": true,
+    "input": { "type": "object", "properties": { "query": { "type": "string" } }, "required": ["query"] }
+  },
+  "go_to": {
+    "description": "Scrolls the window to a page.",
+    "page": true,
+    "reads": true,
+    "input": { "type": "object", "properties": { "page": { "type": "integer" } }, "required": ["page"] }
+  },
+  "marks": {
+    "description": "Every mark on the PDF: its id, page, kind, colour, the words it covers, its comment and who made it. Also the annotations the PDF came with. Changes nothing.",
+    "page": true,
+    "reads": true,
+    "input": { "type": "object", "properties": {} }
+  },
+  "mark_text": {
+    "description": "Marks a passage by its words: `text` is the passage as the page has it (spaces and line ends are forgiving), on `page`. `kind` is highlight (the default), underline or strike. `color` is yellow, green, blue, pink, purple, orange, red or #rrggbb. `note` adds a comment to it. Answers the mark's id.",
+    "page": true,
+    "input": { "type": "object", "properties": { "page": { "type": "integer" }, "text": { "type": "string" }, "kind": { "type": "string", "enum": ["highlight", "underline", "strike"] }, "color": { "type": "string" }, "note": { "type": "string" } }, "required": ["page", "text"] }
+  },
+  "note": {
+    "description": "Puts a sticky note on a page: `text` is what it says. It goes to the top right corner unless `x` and `y` say where (points from the page's bottom left).",
+    "page": true,
+    "input": { "type": "object", "properties": { "page": { "type": "integer" }, "text": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" }, "color": { "type": "string" } }, "required": ["page", "text"] }
+  },
+  "write": {
+    "description": "Writes words on a page: `x`, `y` is their top left corner in points from the page's bottom left (a US Letter page is 612 wide and 792 tall), `width` how wide they may run before they wrap (240 unless said), `size` the letters' size in points (12 unless said).",
+    "page": true,
+    "input": { "type": "object", "properties": { "page": { "type": "integer" }, "text": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" }, "width": { "type": "number" }, "size": { "type": "number" }, "color": { "type": "string" } }, "required": ["page", "text", "x", "y"] }
+  },
+  "remove_mark": {
+    "description": "Removes a mark by its id (from `marks`). An annotation the PDF came with is taken off the same way.",
+    "page": true,
+    "input": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] }
+  },
+  "turn": {
+    "description": "Turns pages by quarter turns: `pages` is a list of page numbers, `by` is 90 (clockwise, the default), 180 or -90.",
+    "page": true,
+    "input": { "type": "object", "properties": { "pages": { "type": "array", "items": { "type": "integer" } }, "by": { "type": "integer" } }, "required": ["pages"] }
+  },
+  "remove_pages": {
+    "description": "Takes pages out of the PDF, with the marks on them. A PDF keeps at least one page.",
+    "page": true,
+    "input": { "type": "object", "properties": { "pages": { "type": "array", "items": { "type": "integer" } } }, "required": ["pages"] }
+  },
+  "move_pages": {
+    "description": "Moves pages so they stand in front of page `before` (one past the last page puts them at the end). Marks stay on their pages.",
+    "page": true,
+    "input": { "type": "object", "properties": { "pages": { "type": "array", "items": { "type": "integer" } }, "before": { "type": "integer" } }, "required": ["pages", "before"] }
+  },
+  "add_blank_page": {
+    "description": "Adds a blank page after page `after` (0 puts it at the front; at the end when not said), the size of the page beside it.",
+    "page": true,
+    "input": { "type": "object", "properties": { "after": { "type": "integer" } } }
+  },
+  "fields": {
+    "description": "The PDF's form fields: each with its whole name, its kind (text, tick box, one of, choice), its value now, its page, and the choices it offers. Changes nothing.",
+    "page": true,
+    "reads": true,
+    "input": { "type": "object", "properties": {} }
+  },
+  "fill": {
+    "description": "Fills form fields: `values` is an object of field name to value (words for a text field or a choice, true or false for a tick box, the choice's name for a one-of).",
+    "page": true,
+    "input": { "type": "object", "properties": { "values": { "type": "object" } }, "required": ["values"] }
+  }
+}

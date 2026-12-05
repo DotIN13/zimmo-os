@@ -1,0 +1,88 @@
+{
+  "set": {
+    "description": "Set one value in the page's data by JSON pointer, for example pointer \"/items/2/done\".",
+    "input": { "type": "object", "properties": { "pointer": { "type": "string" }, "value": {} }, "required": ["pointer", "value"] },
+    "ops": [{ "op": "add", "path": "/data{pointer}", "value": { "$input": "value" } }]
+  },
+  "set_field": {
+    "description": "Set the value a Field is bound to: `pointer` is the field's bind, a JSON pointer into the data such as \"/name\". The same as `set`, named for what a person does in a field.",
+    "input": { "type": "object", "properties": { "pointer": { "type": "string", "pattern": "^/" }, "value": {} }, "required": ["pointer", "value"] },
+    "ops": [{ "op": "add", "path": "/data{pointer}", "value": { "$input": "value" } }]
+  },
+  "add_item": {
+    "description": "Append an item to a list in the data, for example list \"/items\" and item { label, note, done }.",
+    "input": { "type": "object", "properties": { "list": { "type": "string" }, "item": {} }, "required": ["list", "item"] },
+    "ops": [{ "op": "add", "path": "/data{list}/-", "value": { "$input": "item" } }]
+  },
+  "check": {
+    "description": "Tick or untick item number `index` (from 0) of a checklist at `list`.",
+    "input": { "type": "object", "properties": { "list": { "type": "string" }, "index": { "type": "integer" }, "done": { "type": "boolean" } }, "required": ["list", "index", "done"] },
+    "ops": [{ "op": "replace", "path": "/data{list}/{index}/done", "value": { "$input": "done" } }]
+  },
+  "rename_item": {
+    "description": "Give item number `index` (from 0) of the list at `list` a new label.",
+    "input": { "type": "object", "properties": { "list": { "type": "string", "pattern": "^/" }, "index": { "type": "integer", "minimum": 0 }, "label": { "type": "string", "minLength": 1 } }, "required": ["list", "index", "label"] },
+    "ops": [{ "op": "replace", "path": "/data{list}/{index}/label", "value": { "$input": "label" } }]
+  },
+  "remove_item": {
+    "description": "Remove item number `index` (from 0) from the list at `list`. The items after it move up by one.",
+    "input": { "type": "object", "properties": { "list": { "type": "string", "pattern": "^/" }, "index": { "type": "integer", "minimum": 0 } }, "required": ["list", "index"] },
+    "ops": [{ "op": "remove", "path": "/data{list}/{index}" }]
+  },
+  "move_item": {
+    "description": "Move item number `from` of the list at `list` to place `to` (both from 0; `to` is its place once moved). Carried out by the window's page, which reads the item as it is now, so a screen must have the window open; with none open, remove the item and add it again with window_change.",
+    "input": { "type": "object", "properties": { "list": { "type": "string", "pattern": "^/" }, "from": { "type": "integer", "minimum": 0 }, "to": { "type": "integer", "minimum": 0 } }, "required": ["list", "from", "to"] },
+    "page": true
+  },
+  "add_row": {
+    "description": "Append a row to a Table's list in the data: `list` is the table's rows pointer such as \"/rows\", `row` an object with a value for each column key.",
+    "input": { "type": "object", "properties": { "list": { "type": "string", "pattern": "^/" }, "row": { "type": "object" } }, "required": ["list", "row"] },
+    "ops": [{ "op": "add", "path": "/data{list}/-", "value": { "$input": "row" } }]
+  },
+  "remove_row": {
+    "description": "Remove row number `index` (from 0, as the rows are in the data, whatever order a screen sorts them in) from the Table's list at `list`.",
+    "input": { "type": "object", "properties": { "list": { "type": "string", "pattern": "^/" }, "index": { "type": "integer", "minimum": 0 } }, "required": ["list", "index"] },
+    "ops": [{ "op": "remove", "path": "/data{list}/{index}" }]
+  },
+  "set_cell": {
+    "description": "Set one cell of a Table: row number `index` (from 0, as in the data) of the list at `list`, column `key`.",
+    "input": { "type": "object", "properties": { "list": { "type": "string", "pattern": "^/" }, "index": { "type": "integer", "minimum": 0 }, "key": { "type": "string", "minLength": 1, "pattern": "^[^/~]+$" }, "value": {} }, "required": ["list", "index", "key", "value"] },
+    "ops": [{ "op": "add", "path": "/data{list}/{index}/{key}", "value": { "$input": "value" } }]
+  },
+  "set_spec": {
+    "description": "Replace the page's spec: a tree of parts from the catalog zimmo/basic@1. Every part, its options and the expression language are documented in /System/Lib/page-catalog.json (read it with file_read, or call the `catalog` action). Parts: Split, Stack, Row, Grid, Card, Tabs, Tab, Accordion, Section, Repeat, Divider, Spacer, Heading, Text, Rich, Byline, Badge, Callout, Empty, List, Checklist, Table, Field, Buttons, Button, Progress, Meter, Stat, Chart, Countdown, Timer, Picture, Glance.",
+    "input": { "type": "object", "properties": { "spec": { "type": "object" } }, "required": ["spec"] },
+    "ops": [{ "op": "replace", "path": "/spec", "value": { "$input": "spec" } }]
+  },
+  "add_part": {
+    "description": "Add a part to the spec. `at` is a JSON pointer inside the spec to a place in a list of children: \"/children/-\" appends to the top part's children, \"/children/2\" puts it third, \"/panes/plan/children/-\" appends inside a Split's pane. `part` is { type, … } from the catalog.",
+    "input": { "type": "object", "properties": { "at": { "type": "string", "pattern": "/(\\d+|-)$" }, "part": { "type": "object", "required": ["type"] } }, "required": ["at", "part"] },
+    "ops": [{ "op": "add", "path": "/spec{at}", "value": { "$input": "part" } }]
+  },
+  "set_part": {
+    "description": "Replace the part at `at` (a JSON pointer inside the spec, such as \"/children/0\") with `part`.",
+    "input": { "type": "object", "properties": { "at": { "type": "string", "pattern": "^/" }, "part": { "type": "object", "required": ["type"] } }, "required": ["at", "part"] },
+    "ops": [{ "op": "replace", "path": "/spec{at}", "value": { "$input": "part" } }]
+  },
+  "set_option": {
+    "description": "Set one option of a part: `at` is a JSON pointer inside the spec to the option, such as \"/children/0/text\" or \"/children/3/addable\".",
+    "input": { "type": "object", "properties": { "at": { "type": "string", "pattern": "^/" }, "value": {} }, "required": ["at", "value"] },
+    "ops": [{ "op": "add", "path": "/spec{at}", "value": { "$input": "value" } }]
+  },
+  "remove_part": {
+    "description": "Remove the part (or the option) at `at`, a JSON pointer inside the spec such as \"/children/2\". The top part cannot be removed: replace it with set_spec.",
+    "input": { "type": "object", "properties": { "at": { "type": "string", "pattern": "^/" } }, "required": ["at"] },
+    "ops": [{ "op": "remove", "path": "/spec{at}" }]
+  },
+  "move_part": {
+    "description": "Move the part at `from` to `to`, both JSON pointers inside the spec as it is before the move: `to` names a place in a list of children (\"/children/0\", or \"/children/3/children/-\" to put it last inside another part). Carried out by the window's page, which reads the part as it is now, so a screen must have the window open; with none open, use remove_part and add_part.",
+    "input": { "type": "object", "properties": { "from": { "type": "string", "pattern": "^/" }, "to": { "type": "string", "pattern": "/(\\d+|-)$" } }, "required": ["from", "to"] },
+    "page": true
+  },
+  "catalog": {
+    "description": "Answers the catalog zimmo/basic@1: every part with its options and an example, and the expression language. Carried out by the window's page (a screen must have it open); the same text is the file /System/Lib/page-catalog.json.",
+    "input": { "type": "object", "properties": {} },
+    "page": true,
+    "reads": true
+  }
+}

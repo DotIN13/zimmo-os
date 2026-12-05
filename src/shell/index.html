@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<title>ZimmoOS</title>
+		<link rel="icon" href="/art/icon-zimmo.png" />
+	</head>
+	<body>
+		<div id="screen"></div>
+		<!-- agent changes are announced to screen readers, batched (spec §5.4) -->
+		<div id="announce" class="sr" aria-live="polite"></div>
+		<script type="module" src="/src/main.tsx"></script>
+	</body>
+</html>

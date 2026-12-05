@@ -1,0 +1,12 @@
+{
+  "add": {
+    "description": "Add a line to the list.",
+    "input": { "type": "object", "properties": { "text": { "type": "string", "maxLength": 200 } }, "required": ["text"] },
+    "ops": [{ "op": "add", "path": "/items/-", "value": { "text": { "$input": "text" }, "done": false } }]
+  },
+  "rename": {
+    "description": "Give the list another title.",
+    "input": { "type": "object", "properties": { "title": { "type": "string", "maxLength": 80 } }, "required": ["title"] },
+    "ops": [{ "op": "replace", "path": "/title", "value": { "$input": "title" } }]
+  }
+}

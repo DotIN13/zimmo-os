@@ -1,0 +1,15 @@
+[package]
+name = "zimmo-doc-wasm"
+description = "A replica of a ZimmoOS file's document, for the browser: the same code the Core runs, built to WebAssembly."
+edition.workspace = true
+version.workspace = true
+publish = false
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+zimmo-doc = { path = "../zimmo-doc" }
+serde_json = { version = "1", features = ["preserve_order"] }
+wasm-bindgen = "=0.2.129"

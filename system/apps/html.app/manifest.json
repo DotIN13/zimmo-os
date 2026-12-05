@@ -1,0 +1,46 @@
+{
+  "id": "zimmo.html",
+  "name": "Web page",
+  "icon": "icon-web",
+  "opens": [
+    {
+      "mime": "text/html",
+      "ext": ".html",
+      "role": "edit"
+    }
+  ],
+  "creates": {
+    "ext": ".html",
+    "state": {
+      "source": "<h1>Hello</h1>\n<p>A page of your own.</p>\n"
+    }
+  },
+  "schema": "schema.json",
+  "actions": "actions.json",
+  "entry": "index.html",
+  "file": {
+    "codec": "text:source"
+  },
+  "content": "file",
+  "window": {
+    "w": 760,
+    "h": 520
+  },
+  "capabilities": [
+    "net:*"
+  ],
+  "runsOn": {
+    "browser": true,
+    "backend": "none",
+    "devices": [
+      "desktop",
+      "tablet",
+      "phone"
+    ],
+    "input": [
+      "pointer",
+      "touch",
+      "keyboard"
+    ]
+  }
+}

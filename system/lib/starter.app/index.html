@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<title>Starter</title>
+<!-- The look of every ZimmoOS app: fonts, tokens (--z-…) and the kit (z-… classes). -->
+<link rel="stylesheet" href="@lib/frame.css" />
+<!-- The bridge: the window's state lives in the Core, and this is how the page reads and changes it. -->
+<script src="@lib/zimmo.js"></script>
+<!-- For a page whose bar is the window's top row: says what the window is dragged by (data-z-drag). -->
+<script src="@lib/regions.js"></script>
+<style>
+	/* Your own rules. They always win over the kit's, which sit in a layer beneath: to change a
+	   piece, write the one property you want (.z-button { height: 34px }). To change them all at
+	   once, set a token here on body (--z-accent: #0a7). */
+	body {
+		display: flex;
+		flex-direction: column;
+	}
+	main {
+		flex: 1;
+		overflow: auto;
+		padding: 4px 16px 16px;
+	}
+	.add {
+		display: flex;
+		gap: 8px;
+		margin-top: 12px;
+	}
+	.add .z-field {
+		flex: 1;
+	}
+	.z-line span {
+		flex: 1;
+		overflow-wrap: anywhere;
+	}
+	.z-line.done span {
+		color: var(--z-muted);
+		text-decoration: line-through;
+	}
+	#none {
+		margin: 24px 0;
+		text-align: center;
+		color: var(--z-muted);
+	}
+</style>
+<body>
+	<!-- The window's top row, beside its three buttons. The window is dragged by the bar's bare
+	     glass; what is in it (buttons, fields) is pressed as usual. -->
+	<header class="z-bar z-lead" data-z-drag>
+		<strong id="title"></strong>
+		<span class="z-gap"></span>
+		<span class="z-group"><button class="z-tool" id="more" type="button" aria-label="More" title="More" aria-haspopup="menu"></button></span>
+	</header>
+	<main>
+		<div class="z-box" id="list" role="list"></div>
+		<p id="none" hidden>Nothing here yet.</p>
+		<div class="add">
+			<input class="z-field" id="text" type="text" placeholder="Something to do" aria-label="Something to do" autocomplete="off" />
+			<button class="z-button z-primary" id="add" type="button">Add</button>
+		</div>
+	</main>
+	<footer class="z-status" id="count" role="status"></footer>
+	<div class="z-toast" id="say" role="status" aria-live="polite"></div>
+</body>
+<script type="module">
+	// The system's icons (Lucide), by name: icon("check", 15) is the markup of one.
+	import { icon } from "./@lib/icons.js";
+
+	const $ = (id) => document.getElementById(id);
+	await zimmo.ready; // the state, the file, the person, the look
+
+	// One line under 80 characters says what this window shows: agents and the dock read it.
+	zimmo.expose({ describe: (s) => `${s.title}: ${s.items.filter((i) => !i.done).length} of ${s.items.length} left` });
+
+	let sayTimer = 0;
+	function say(words) {
+		$("say").textContent = words;
+		$("say").classList.add("z-on");
+		clearTimeout(sayTimer);
+		sayTimer = setTimeout(() => $("say").classList.remove("z-on"), 4000);
+	}
+
+	// Everything on the page is drawn from zimmo.state, and drawn again when anyone changes it:
+	// the person here, an agent through an action, someone on another screen.
+	function draw() {
+		const s = zimmo.state;
+		$("title").textContent = s.title;
+		$("none").hidden = s.items.length > 0;
+		$("list").hidden = s.items.length === 0;
+		$("list").replaceChildren(
+			...s.items.map((item, n) => {
+				const row = document.createElement("div");
+				row.className = `z-line${item.done ? " done" : ""}`;
+				row.setAttribute("role", "listitem");
+				const words = document.createElement("span");
+				words.textContent = item.text; // whatever comes from the state is set as text, never as markup
+				const done = document.createElement("button");
+				done.type = "button";
+				done.className = "z-switch";
+				done.setAttribute("role", "switch");
+				done.setAttribute("aria-checked", String(item.done));
+				done.setAttribute("aria-label", `Done: ${item.text}`);
+				// a change is a list of operations on the state; the Core applies it and sends it to everyone
+				done.addEventListener("click", () => zimmo.change([{ op: "replace", path: `/items/${n}/done`, value: !item.done }]));
+				row.append(words, done);
+				return row;
+			}),
+		);
+		const left = s.items.filter((i) => !i.done).length;
+		$("count").textContent = s.items.length ? `${left} of ${s.items.length} left` : "";
+	}
+	zimmo.onChange(draw);
+	draw();
+
+	function add() {
+		const text = $("text").value.trim();
+		if (!text) return;
+		$("text").value = "";
+		zimmo.change([{ op: "add", path: "/items/-", value: { text, done: false } }]).catch((e) => say(e.message));
+	}
+	$("add").addEventListener("click", add);
+	$("text").addEventListener("keydown", (e) => e.key === "Enter" && add());
+
+	// A menu is a z-menu of z-items, placed where it is wanted and taken away at a press elsewhere.
+	$("more").innerHTML = icon("ellipsis", 16);
+	$("more").addEventListener("click", () => {
+		if (document.querySelector(".z-menu")) return document.querySelector(".z-menu").remove();
+		const menu = document.createElement("div");
+		menu.className = "z-menu";
+		menu.setAttribute("role", "menu");
+		const at = $("more").getBoundingClientRect();
+		menu.style.cssText = `right:${innerWidth - at.right}px; top:${at.bottom + 4}px`;
+		const item = (words, glyph, run) => {
+			const b = document.createElement("button");
+			b.type = "button";
+			b.className = "z-item";
+			b.setAttribute("role", "menuitem");
+			b.innerHTML = icon(glyph, 14);
+			b.append(words);
+			b.addEventListener("click", () => (menu.remove(), run()));
+			return b;
+		};
+		menu.append(
+			item("Clear what is done", "check", () => {
+				const keep = zimmo.state.items.filter((i) => !i.done);
+				if (keep.length === zimmo.state.items.length) return say("Nothing is done yet.");
+				zimmo.change([{ op: "replace", path: "/items", value: keep }]);
+			}),
+		);
+		document.body.append(menu);
+		setTimeout(() => addEventListener("pointerdown", (e) => !menu.contains(e.target) && menu.remove(), { once: true, capture: true }));
+	});
+</script>
+</html>

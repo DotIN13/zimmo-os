@@ -1,0 +1,6 @@
+Zimmo OS
+Copyright 2026 DotIN13 (https://github.com/DotIN13)
+
+This product includes software developed by others, each under its own licence:
+pdf.js (Apache 2.0), Lucide icons (ISC), the Inter and Caveat fonts (SIL Open Font License),
+and the packages listed in each package-lock.json and Cargo.lock.

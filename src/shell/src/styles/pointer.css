@@ -1,0 +1,76 @@
+/* ── the pointer ───────────────────────────────────────────────────────────────
+   The cursor says what a thing does. A hand on what can be pressed (set on every button, above);
+   the plain arrow on what is only selected or dragged as a whole (desktop icons, a window's top
+   strip), as on a Mac; a text bar where you can type; arrows on a window's edges; and a closed hand
+   while something is being dragged. */
+select,
+.banner,
+.spread-item,
+.space .thumb {
+	cursor: pointer;
+}
+.desk-icon,
+.window .drag,
+.window .drag-left,
+.window .catch {
+	cursor: default;
+}
+.widget .grip {
+	cursor: grab;
+}
+.dragging,
+.dragging * {
+	cursor: grabbing !important;
+}
+.card,
+.sheet .lead,
+.feed,
+.held-list {
+	cursor: auto; /* text that can be selected shows the text bar */
+}
+/* A window is cut to its rounded corner, and so are the corners it is sized by: the rounder the
+   corner, the less of a small square is left inside the curve. So the corner pieces grow with it. */
+.window .edge {
+	--grab: max(18px, calc(var(--r) + 6px));
+	position: absolute;
+	z-index: 5;
+}
+.window .edge.e {
+	top: 26px;
+	bottom: var(--grab);
+	right: 0;
+	width: 6px;
+	cursor: ew-resize;
+}
+.window .edge.w {
+	top: 44px;
+	bottom: var(--grab);
+	left: 0;
+	width: 6px;
+	cursor: ew-resize;
+}
+.window .edge.s {
+	left: var(--grab);
+	right: var(--grab);
+	bottom: 0;
+	height: 6px;
+	cursor: ns-resize;
+}
+.window .edge.se {
+	right: 0;
+	bottom: 0;
+	width: var(--grab);
+	height: var(--grab);
+	cursor: nwse-resize;
+}
+.window .edge.sw {
+	left: 0;
+	bottom: 0;
+	width: var(--grab);
+	height: var(--grab);
+	cursor: nesw-resize;
+}
+.window.maximized .edge {
+	display: none;
+}
+

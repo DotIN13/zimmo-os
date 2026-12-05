@@ -1,0 +1,366 @@
+/* Zimmo Cloud's pages: the look of ZimmoOS's own windows, light or dark with the system. */
+
+:root {
+	color-scheme: light dark;
+	--ink: #1d1d1f;
+	--soft: #48484a;
+	--muted: #6e6e73;
+	--ground: #f2f2f5;
+	--card: #fff;
+	--field: rgba(0, 0, 0, 0.06);
+	--hair: rgba(0, 0, 0, 0.09);
+	--accent: #007aff;
+	--red: #d70015;
+	--r: 14px;
+	font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+	font-size: 15px;
+	line-height: 1.4;
+	color: var(--ink);
+	background: var(--ground);
+	-webkit-font-smoothing: antialiased;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--ink: #f5f5f7;
+		--soft: #c7c7cc;
+		--muted: #98989d;
+		--ground: #161618;
+		--card: #232326;
+		--field: rgba(255, 255, 255, 0.09);
+		--hair: rgba(255, 255, 255, 0.1);
+		--accent: #0a84ff;
+		--red: #ff453a;
+	}
+}
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+	min-height: 100vh;
+}
+a {
+	color: var(--accent);
+	text-decoration: none;
+}
+a:hover {
+	text-decoration: underline;
+}
+
+.bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	height: 52px;
+	padding: 0 20px;
+	border-bottom: 1px solid var(--hair);
+	background: var(--card);
+}
+.bar .name {
+	white-space: nowrap;
+	color: var(--ink);
+	font-size: 16px;
+	font-weight: 600;
+}
+.bar nav {
+	display: flex;
+	gap: 4px;
+	margin-right: auto;
+	min-width: 0;
+	overflow-x: auto;
+}
+.bar nav a {
+	padding: 6px 11px;
+	border-radius: 8px;
+	color: var(--soft);
+	font-size: 14.5px;
+	white-space: nowrap;
+}
+.bar nav a:hover {
+	text-decoration: none;
+	background: var(--field);
+}
+.bar nav a[aria-current="page"] {
+	background: var(--field);
+	color: var(--ink);
+	font-weight: 600;
+}
+.crumbs {
+	margin: 0 2px;
+	color: var(--muted);
+}
+.crumbs span[aria-current] {
+	color: var(--ink);
+}
+.row.file .what,
+.row.folder .what {
+	flex: 1;
+}
+.row .open {
+	color: var(--ink);
+	font-weight: 500;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.row.folder .open::before {
+	content: "";
+	display: inline-block;
+	width: 15px;
+	height: 12px;
+	margin-right: 8px;
+	border-radius: 2.5px;
+	background: var(--accent);
+	vertical-align: -1px;
+	opacity: 0.85;
+}
+.who {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+}
+.who #who-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.face {
+	width: 28px;
+	height: 28px;
+	flex: none;
+	border-radius: 50%;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: linear-gradient(180deg, #8e9bff, #5865f2);
+	color: #fff;
+	font-size: 13px;
+	font-weight: 600;
+}
+
+main {
+	max-width: 620px;
+	margin: 0 auto;
+	padding: 28px 18px 60px;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+h1 {
+	margin: 6px 2px 2px;
+	font-size: 22px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+h2 {
+	margin: 0;
+	padding: 12px 16px 4px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--muted);
+}
+.card {
+	border-radius: var(--r);
+	background: var(--card);
+	box-shadow: 0 0 0 1px var(--hair);
+}
+form.card {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 16px;
+}
+section.card > form.card {
+	margin: 4px 12px 12px;
+	background: var(--field);
+	box-shadow: none;
+}
+.note {
+	margin: 0;
+	padding: 14px 16px;
+	color: var(--soft);
+}
+.hint {
+	margin: 0;
+	color: var(--muted);
+	font-size: 14px;
+}
+.links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 20px;
+	margin: 2px;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	font-size: 14px;
+	color: var(--soft);
+}
+input {
+	height: 36px;
+	min-width: 0;
+	padding: 0 11px;
+	border: 0;
+	border-radius: 9px;
+	outline: 0;
+	background: var(--field);
+	color: var(--ink);
+	font: inherit;
+	font-size: 15px;
+}
+section.card > form.card input {
+	background: var(--card);
+}
+input:focus {
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+button,
+a.plain {
+	height: 34px;
+	padding: 0 14px;
+	border: 0;
+	border-radius: 9px;
+	font: inherit;
+	font-size: 14.5px;
+	cursor: pointer;
+	white-space: nowrap;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+button:focus-visible,
+a:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+button.go {
+	height: 38px;
+	background: var(--accent);
+	color: #fff;
+	font-weight: 600;
+}
+button.go.red {
+	background: var(--red);
+}
+.plain {
+	background: var(--field);
+	color: var(--ink);
+}
+a.plain:hover {
+	text-decoration: none;
+}
+.plain.red {
+	color: var(--red);
+}
+button:disabled {
+	opacity: 0.55;
+	cursor: default;
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	min-height: 50px;
+	padding: 8px 16px;
+}
+.row + .row,
+h2 + .row {
+	border-top: 1px solid var(--hair);
+}
+h2 + .row {
+	border-top: 0;
+}
+.what {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	min-width: 0;
+}
+.what small {
+	color: var(--muted);
+	font-size: 14px;
+}
+.controls {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 8px;
+	min-width: 0;
+}
+.controls input {
+	width: 210px;
+	max-width: 100%;
+}
+#email-now {
+	overflow-wrap: anywhere;
+	color: var(--soft);
+}
+
+#say {
+	position: fixed;
+	left: 50%;
+	bottom: 26px;
+	max-width: min(520px, calc(100vw - 32px));
+	padding: 10px 16px;
+	border-radius: 12px;
+	background: rgba(30, 30, 32, 0.92);
+	color: #fff;
+	font-size: 14.5px;
+	text-align: center;
+	transform: translate(-50%, 12px);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.18s, transform 0.18s;
+}
+#say.on {
+	opacity: 1;
+	transform: translate(-50%, 0);
+}
+
+/* narrow: the pages' names get a line of their own under the bar */
+@media (max-width: 640px) {
+	.bar {
+		flex-wrap: wrap;
+		height: auto;
+		min-height: 52px;
+		padding: 8px 14px 0;
+		row-gap: 2px;
+	}
+	.bar .name {
+		line-height: 36px;
+	}
+	.bar nav {
+		order: 3;
+		flex: 0 0 100%;
+		margin: 0 -6px;
+		padding-bottom: 8px;
+	}
+	.bar .who {
+		margin-left: auto;
+	}
+}
+@media (max-width: 520px) {
+	.row {
+		flex-direction: column;
+		align-items: stretch;
+	}
+	.controls {
+		justify-content: flex-start;
+	}
+	.controls input {
+		width: 100%;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	#say {
+		transition: none;
+	}
+}

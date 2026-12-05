@@ -1,0 +1,17 @@
+{
+  "name": "zimmo-cloud-pages",
+  "private": true,
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Zimmo Cloud's own pages: signing in, making an account, and the account page. TypeScript and Vite, no framework. Builds into cloud/ at the project's root, which a Core run as the cloud serves under /cloud/.",
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<title>Web page: the line to the Core</title>
+<body></body>
+<script src="@lib/zimmo.js"></script>
+<script>
+	// The source editor's line to the Core. The window's frame (index.html, the keeper) draws the
+	// tools and carries the page's own messages, so it cannot be a client of the bridge itself: its
+	// summary and snapshot would fight the page's. This frame is that client. It shows nothing. It
+	// holds the real zimmo.js, so the editor's changes leave one at a time, each on the right
+	// revision, exactly as any app's do.
+	//
+	// From the keeper: { zimmoKeeper: true, type: "change", n, ops, base } asks for a change, `n`
+	// counting the keeper's edits and `base` the revision its source stood on when it wrote them
+	// (this frame may have heard of a newer one meanwhile: the Core then lays the change in place); { type: "state?" } asks what the source is now.
+	// To the keeper: { zimmoBridge: true, type: "state", seen, source, rev }: the source as the Core
+	// has it with this window's edits up to number `seen` laid over (with `first` once at the start,
+	// and `changed`, `own`, `actor` when it follows a change the Core made known); and
+	// { type: "refused", n, message } when the Core would not take edit `n`; { type: "settled", n,
+	// source, rev } when it took edit `n` and its state with that edit in it has arrived here: the
+	// source then is the Core's own, with whatever others changed meanwhile merged in.
+	// Only the keeper is heard: the page beside this frame can find it, but not speak as its parent.
+	let seen = 0;
+	const tell = (m) => parent.postMessage({ zimmoBridge: true, ...m }, "*");
+	// (`stands`, not `rev`: an edit of this window that landed straight after the last state the Core
+	// sent is in the source here already, one revision on)
+	const state = (extra = {}) => tell({ type: "state", seen, source: zimmo.state?.source ?? "", rev: zimmo.stands, ...extra });
+	zimmo.ready.then(() => {
+		state({ first: true });
+		zimmo.onChange((ops, info) => state({ changed: true, own: info.own, actor: info.actor ?? null }));
+	});
+	addEventListener("message", (e) => {
+		const m = e.data;
+		if (e.source !== parent || !m?.zimmoKeeper || !zimmo.init) return;
+		if (m.type === "change") {
+			seen = m.n;
+			zimmo.change(m.ops, { baseRev: m.base }).then(
+				() => tell({ type: "settled", n: m.n, source: zimmo.state?.source ?? "", rev: zimmo.stands }),
+				(err) => tell({ type: "refused", n: m.n, message: String(err?.message ?? err) }),
+			);
+		} else if (m.type === "state?") state();
+	});
+</script>
+</html>

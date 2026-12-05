@@ -1,0 +1,842 @@
+{
+  "set_wallpaper": {
+    "description": "Use a picture as the wallpaper: a ZimmoOS path such as /Users/ana/Pictures/sunset.png. `fit` is optional: fill (cover the screen, the default look) or fit (show the whole picture).",
+    "input": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "fit": {
+          "enum": [
+            "fill",
+            "fit"
+          ]
+        }
+      },
+      "required": [
+        "image"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/wallpaper/image",
+        "value": {
+          "$input": "image"
+        }
+      },
+      {
+        "when": "fit",
+        "op": "add",
+        "path": "/wallpaper/fit",
+        "value": {
+          "$input": "fit"
+        }
+      }
+    ]
+  },
+  "set_wallpaper_fit": {
+    "description": "How the wallpaper sits on the screen: fill (cover it, cropping the picture) or fit (show the whole picture).",
+    "input": {
+      "type": "object",
+      "properties": {
+        "fit": {
+          "enum": [
+            "fill",
+            "fit"
+          ]
+        }
+      },
+      "required": [
+        "fit"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/wallpaper/fit",
+        "value": {
+          "$input": "fit"
+        }
+      }
+    ]
+  },
+  "set_workspace_wallpaper": {
+    "description": "Give one workspace its own wallpaper: `workspace` is its id (desktop_get lists them), `image` a ZimmoOS path. The other workspaces keep the main one.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "workspace",
+        "image"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/workspaces/{workspace}",
+        "value": {
+          "wallpaper": {
+            "image": {
+              "$input": "image"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "clear_workspace_wallpaper": {
+    "description": "Take a workspace's own wallpaper away, so it shows the main one again. `workspace` is its id.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "workspace"
+      ]
+    },
+    "ops": [
+      {
+        "op": "remove",
+        "path": "/workspaces/{workspace}"
+      }
+    ]
+  },
+  "set_mode": {
+    "description": "Light, dark or auto (auto follows the computer).",
+    "input": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ]
+        }
+      },
+      "required": [
+        "mode"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/theme/mode",
+        "value": {
+          "$input": "mode"
+        }
+      }
+    ]
+  },
+  "set_accent": {
+    "description": "Set the accent colour, as #rrggbb.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        }
+      },
+      "required": [
+        "accent"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/theme/accent",
+        "value": {
+          "$input": "accent"
+        }
+      }
+    ]
+  },
+  "set_corners": {
+    "description": "How round the corners are, everywhere: tight, soft or round.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "corners": {
+          "enum": [
+            "tight",
+            "soft",
+            "round"
+          ]
+        }
+      },
+      "required": [
+        "corners"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/theme/corners",
+        "value": {
+          "$input": "corners"
+        }
+      }
+    ]
+  },
+  "set_text_size": {
+    "description": "The size of text everywhere: small, medium or large.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "enum": [
+            "small",
+            "medium",
+            "large"
+          ]
+        }
+      },
+      "required": [
+        "size"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/theme/textSize",
+        "value": {
+          "$input": "size"
+        }
+      }
+    ]
+  },
+  "set_reduce_motion": {
+    "description": "Less motion: true stills the animations of windows, the dock and the glass.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "on"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/theme/reduceMotion",
+        "value": {
+          "$input": "on"
+        }
+      }
+    ]
+  },
+  "set_reduce_transparency": {
+    "description": "Less transparency: true makes bars and panels solid instead of glass.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "on"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/theme/reduceTransparency",
+        "value": {
+          "$input": "on"
+        }
+      }
+    ]
+  },
+  "set_dock": {
+    "description": "Set the dock's items, in order: ZimmoOS paths (folders, files, apps such as /System/Apps/doc.app; ~ is the home folder) and zimmo.agent-work. At least one.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/dock/items",
+        "value": {
+          "$input": "items"
+        }
+      }
+    ]
+  },
+  "add_to_dock": {
+    "description": "Add one item at the end of the dock: a ZimmoOS path (a folder, a file, an app) or zimmo.agent-work.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "item": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "item"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/dock/items/-",
+        "value": {
+          "$input": "item"
+        }
+      }
+    ]
+  },
+  "remove_from_dock": {
+    "description": "Remove item number `index` (from 0) from the dock. The last item cannot be removed: a dock has at least one.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "index"
+      ]
+    },
+    "ops": [
+      {
+        "op": "remove",
+        "path": "/dock/items/{index}"
+      }
+    ]
+  },
+  "set_dock_size": {
+    "description": "The size of the dock's icons in px, 32 to 72.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "type": "integer",
+          "minimum": 32,
+          "maximum": 72
+        }
+      },
+      "required": [
+        "size"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/dock/size",
+        "value": {
+          "$input": "size"
+        }
+      }
+    ]
+  },
+  "set_dock_position": {
+    "description": "The side of the screen the dock is on: bottom, left or right.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "position": {
+          "enum": [
+            "bottom",
+            "left",
+            "right"
+          ]
+        }
+      },
+      "required": [
+        "position"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/dock/position",
+        "value": {
+          "$input": "position"
+        }
+      }
+    ]
+  },
+  "set_dock_autohide": {
+    "description": "Hide the dock until the pointer reaches its edge (true), or keep it showing (false).",
+    "input": {
+      "type": "object",
+      "properties": {
+        "autohide": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "autohide"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/dock/autohide",
+        "value": {
+          "$input": "autohide"
+        }
+      }
+    ]
+  },
+  "set_menubar": {
+    "description": "Set the menu bar's items, in order: `left` and `right` are lists of zimmo.workspace-name, zimmo.battery, zimmo.clock and the ids of apps with the menubar slot. Give one side or both. Stop, the bell and the roster are not items: they always show.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "left": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "right": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ops": [
+      {
+        "when": "left",
+        "op": "replace",
+        "path": "/menubar/left",
+        "value": {
+          "$input": "left"
+        }
+      },
+      {
+        "when": "right",
+        "op": "replace",
+        "path": "/menubar/right",
+        "value": {
+          "$input": "right"
+        }
+      }
+    ]
+  },
+  "set_clock": {
+    "description": "The clock's form, all three at once: `format` 24h or 12h, `date` (show the day and date), `seconds`. What is left out goes back to 24h, date shown, no seconds.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "enum": [
+            "24h",
+            "12h"
+          ]
+        },
+        "date": {
+          "type": "boolean"
+        },
+        "seconds": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/menubar/clock",
+        "value": {
+          "format": {
+            "$input": "format",
+            "default": "24h"
+          },
+          "date": {
+            "$input": "date",
+            "default": true
+          },
+          "seconds": {
+            "$input": "seconds",
+            "default": false
+          }
+        }
+      }
+    ]
+  },
+  "set_desktop_icons": {
+    "description": "The places that show as icons on the desktop besides the files in ~/Desktop: a list of ZimmoOS paths such as ~/Documents.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "icons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        }
+      },
+      "required": [
+        "icons"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/desktop/icons",
+        "value": {
+          "$input": "icons"
+        }
+      }
+    ]
+  },
+  "set_icon_size": {
+    "description": "The size of the desktop's icons: small, medium or large.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "enum": [
+            "small",
+            "medium",
+            "large"
+          ]
+        }
+      },
+      "required": [
+        "size"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/desktop/iconSize",
+        "value": {
+          "$input": "size"
+        }
+      }
+    ]
+  },
+  "set_icon_grid": {
+    "description": "Keep desktop icons on the grid (true) or leave them where they are dropped (false).",
+    "input": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "on"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/desktop/grid",
+        "value": {
+          "$input": "on"
+        }
+      }
+    ]
+  },
+  "tidy_icons": {
+    "description": "Put every desktop icon back in the grid: forgets the places icons were moved to.",
+    "input": {
+      "type": "object",
+      "properties": {}
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/desktop/places",
+        "value": {}
+      }
+    ]
+  },
+  "remove_widget": {
+    "description": "Remove widget number `index` (from 0) from the desktop's list of app widgets (/desktop/widgets). Its file stays.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "index"
+      ]
+    },
+    "ops": [
+      {
+        "op": "remove",
+        "path": "/desktop/widgets/{index}"
+      }
+    ]
+  },
+  "set_composer_position": {
+    "description": "Where the composer sits: bottom or top.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "position": {
+          "enum": [
+            "bottom",
+            "top"
+          ]
+        }
+      },
+      "required": [
+        "position"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/composer/position",
+        "value": {
+          "$input": "position"
+        }
+      }
+    ]
+  },
+  "suggest": {
+    "description": "Set the suggestions shown above the composer (up to 4 short ones, 60 characters each).",
+    "input": {
+      "type": "object",
+      "properties": {
+        "suggestions": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        }
+      },
+      "required": [
+        "suggestions"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/composer/suggestions",
+        "value": {
+          "$input": "suggestions"
+        }
+      }
+    ]
+  },
+  "set_lock_image": {
+    "description": "The lock screen's picture: a ZimmoOS path, or null to show the wallpaper.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "image"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/lock/image",
+        "value": {
+          "$input": "image"
+        }
+      }
+    ]
+  },
+  "set_lock_widgets": {
+    "description": "What the lock screen shows besides the login: a list of zimmo.task-report and the ids of apps with the lock slot.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "widgets": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "widgets"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/lock/widgets",
+        "value": {
+          "$input": "widgets"
+        }
+      }
+    ]
+  },
+  "set_lock_after": {
+    "description": "Lock the screen after this many minutes without use, up to 240; 0 never locks by itself.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 240
+        }
+      },
+      "required": [
+        "minutes"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/lock/after",
+        "value": {
+          "$input": "minutes"
+        }
+      }
+    ]
+  },
+  "set_notifications": {
+    "description": "Notifications, both at once: `dnd` (Do Not Disturb: nothing interrupts; asks still wait in the Notification Center) and `banners` (show a banner when something arrives).",
+    "input": {
+      "type": "object",
+      "properties": {
+        "dnd": {
+          "type": "boolean"
+        },
+        "banners": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "dnd",
+        "banners"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/notifications",
+        "value": {
+          "dnd": {
+            "$input": "dnd"
+          },
+          "banners": {
+            "$input": "banners"
+          }
+        }
+      }
+    ]
+  },
+  "set_default_apps": {
+    "description": "The app each kind of file opens in when it has none of its own: an object from a file ending to an app id, such as { \".md\": \"zimmo.doc\" }. Replaces the whole list; a kind left out opens in the system's choice.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "defaults": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "defaults"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/defaults",
+        "value": {
+          "$input": "defaults"
+        }
+      }
+    ]
+  },
+  "set_locked": {
+    "description": "The parts only the person may change: a list of theme, wallpaper, menubar, dock, desktop, lock, composer, notifications, defaults, workspaces, devices. Agents are refused changes to a locked part.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "locked": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "theme",
+              "wallpaper",
+              "menubar",
+              "dock",
+              "desktop",
+              "lock",
+              "composer",
+              "notifications",
+              "defaults",
+              "workspaces",
+              "devices"
+            ]
+          }
+        }
+      },
+      "required": [
+        "locked"
+      ]
+    },
+    "ops": [
+      {
+        "op": "add",
+        "path": "/locked",
+        "value": {
+          "$input": "locked"
+        }
+      }
+    ]
+  }
+}

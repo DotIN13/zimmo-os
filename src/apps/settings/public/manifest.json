@@ -1,0 +1,42 @@
+{
+  "id": "zimmo.shell",
+  "name": "Settings",
+  "icon": "icon-settings",
+  "opens": [
+    {
+      "mime": "application/vnd.zimmo.shell+json",
+      "ext": ".shell",
+      "role": "edit"
+    }
+  ],
+  "schema": "schema.json",
+  "actions": "actions.json",
+  "entry": "index.html",
+  "file": {
+    "codec": "json"
+  },
+  "window": {
+    "w": 780,
+    "h": 560
+  },
+  "capabilities": [
+    "fs.read:~/Pictures",
+    "fs.write:~/Pictures",
+    "fs.read:~/Apps",
+    "shell.customize"
+  ],
+  "runsOn": {
+    "browser": true,
+    "backend": "none",
+    "devices": [
+      "desktop",
+      "tablet",
+      "phone"
+    ],
+    "input": [
+      "pointer",
+      "touch",
+      "keyboard"
+    ]
+  }
+}

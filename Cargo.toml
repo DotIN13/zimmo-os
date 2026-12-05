@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = ["trials/crdt", "crates/zimmo-doc", "crates/zimmo-pen", "crates/zimmo-core", "crates/zimmod", "crates/zimmo-doc-wasm", "crates/zimmo-mcp", "src-tauri"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "Apache-2.0"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 1

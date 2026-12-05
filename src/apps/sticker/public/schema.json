@@ -1,0 +1,57 @@
+{
+  "type": "object",
+  "required": [
+    "text"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "text": {
+      "type": "string",
+      "maxLength": 400,
+      "x-merge": "text"
+    },
+    "color": {
+      "enum": [
+        "yellow",
+        "mint",
+        "pink"
+      ],
+      "x-merge": "last"
+    },
+    "font": {
+      "enum": [
+        "hand",
+        "plain"
+      ],
+      "x-merge": "last"
+    },
+    "size": {
+      "type": "integer",
+      "minimum": 12,
+      "maximum": 48,
+      "x-merge": "last"
+    },
+    "bold": {
+      "type": "boolean",
+      "x-merge": "last"
+    },
+    "w": {
+      "type": "integer",
+      "minimum": 120,
+      "maximum": 640,
+      "x-merge": "last"
+    },
+    "h": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 640,
+      "x-merge": "last"
+    },
+    "tilt": {
+      "type": "number",
+      "minimum": -12,
+      "maximum": 12,
+      "x-merge": "last"
+    }
+  }
+}

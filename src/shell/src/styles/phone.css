@@ -1,0 +1,153 @@
+/* ── phone mode (spec §5.3): one column, asks and the task feed first ──────── */
+
+.phone {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+.phone-status {
+	height: 54px;
+	flex: none;
+	display: flex;
+	align-items: center;
+	padding: 0 28px;
+	font-size: 16px;
+	font-weight: 600;
+}
+.phone-status .spacer {
+	flex: 1;
+}
+.phone-content {
+	flex: 1;
+	overflow: auto;
+	padding: 8px 18px;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	scroll-snap-type: y proximity;
+}
+.phone-head {
+	display: flex;
+	align-items: center;
+	scroll-snap-align: start;
+}
+.phone-head h1 {
+	margin: 0;
+	font-size: 32px;
+	font-weight: 700;
+	flex: 1;
+}
+.phone-stop {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 6px 12px;
+	border-radius: var(--r-button);
+	color: var(--red);
+	font-weight: 600;
+}
+.phone-stop.resume {
+	color: #1f9d55;
+}
+.pcard {
+	padding: 16px;
+	border-radius: calc(var(--r-surface) + 4px);
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	--lift: 0 10px 34px #1b2a4a14;
+	scroll-snap-align: start;
+	flex: none;
+	text-align: left;
+}
+.pcard .head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 600;
+}
+.pcard .title {
+	font-size: 17px;
+	font-weight: 600;
+}
+.pcard .buttons {
+	display: flex;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+.pcard .buttons.wide button {
+	flex: 1;
+	height: 44px;
+	font-size: 15px;
+}
+.pcard .buttons button {
+	padding: 8px 14px;
+	border-radius: var(--r-button);
+	background: #ffffffb3;
+	font-size: 14px;
+	font-weight: 600;
+}
+.pcard .buttons .primary {
+	background: var(--blue);
+	color: #fff;
+}
+.pcard .task-head {
+	display: flex;
+	align-items: center;
+	font-size: 15px;
+	font-weight: 600;
+}
+.pcard .task-head span:last-child {
+	margin-left: auto;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--muted);
+}
+.pcard .bar {
+	background: #ffffffb3;
+}
+.pcard .sub {
+	font-size: 13px;
+	color: var(--muted-2);
+}
+.phone-composer {
+	padding: 8px 18px max(30px, env(safe-area-inset-bottom));
+	flex: none;
+}
+.phone-composer .composer {
+	height: 50px;
+}
+.phone-composer .send {
+	width: 36px;
+	height: 36px;
+}
+.phone-window {
+	position: absolute;
+	inset: 0;
+	z-index: 70;
+	background: var(--window);
+	display: flex;
+	flex-direction: column;
+	animation: slide-from-right 0.4s var(--spring) both;
+}
+.phone-window header {
+	height: 54px;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 0 14px;
+	font-size: 16px;
+	font-weight: 600;
+	flex: none;
+	/* above the page, whose top is drawn up under this bar */
+	position: relative;
+	z-index: 1;
+}
+.phone-window iframe {
+	flex: 1;
+	border: 0;
+	width: 100%;
+	margin-top: -46px;
+}
+

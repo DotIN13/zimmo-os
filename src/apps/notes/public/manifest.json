@@ -1,0 +1,53 @@
+{
+  "id": "zimmo.doc",
+  "name": "Notes",
+  "icon": "icon-notes",
+  "opens": [
+    {
+      "mime": "text/markdown",
+      "ext": ".md",
+      "role": "edit"
+    },
+    {
+      "mime": "text/plain",
+      "ext": ".txt",
+      "role": "edit"
+    }
+  ],
+  "creates": {
+    "ext": ".md",
+    "state": {
+      "text": ""
+    }
+  },
+  "schema": "schema.json",
+  "actions": "actions.json",
+  "entry": "index.html",
+  "file": {
+    "codec": "text:text"
+  },
+  "window": {
+    "w": 300,
+    "h": 360
+  },
+  "launch": {
+    "new": "Note"
+  },
+  "capabilities": [
+    "fs.read:~"
+  ],
+  "runsOn": {
+    "browser": true,
+    "backend": "none",
+    "devices": [
+      "desktop",
+      "tablet",
+      "phone"
+    ],
+    "input": [
+      "pointer",
+      "touch",
+      "keyboard"
+    ]
+  }
+}

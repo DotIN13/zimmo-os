@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "required": ["path"],
+  "x-merge": "last",
+  "properties": {
+    "path": { "type": "string", "minLength": 1, "maxLength": 4096, "pattern": "^/" },
+    "view": { "enum": ["list", "icons"] },
+    "sort": {
+      "type": "object",
+      "required": ["by"],
+      "properties": {
+        "by": { "enum": ["name", "kind", "size", "changed", "madeBy"] },
+        "dir": { "enum": ["asc", "desc"] }
+      }
+    },
+    "group": { "enum": ["none", "kind", "changed", "madeBy"] },
+    "filter": { "enum": ["all", "agents"] },
+    "query": { "type": "string", "maxLength": 200 },
+    "everywhere": { "type": "boolean" },
+    "selection": { "type": "array", "maxItems": 500, "items": { "type": "string", "maxLength": 4096 } },
+    "back": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 4096 } },
+    "forward": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 4096 } }
+  }
+}

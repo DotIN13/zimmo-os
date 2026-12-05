@@ -1,0 +1,200 @@
+{
+  "replace": {
+    "description": "Replace the picture with new bytes, base64 (PNG, JPEG or WebP). One new version.",
+    "file": "base64",
+    "input": {
+      "type": "object",
+      "properties": {
+        "base64": { "type": "string" }
+      },
+      "required": ["base64"]
+    }
+  },
+  "info": {
+    "description": "What the picture is: its name, width and height in pixels, kind (type and format), size in bytes, version, whether it can be edited here (and the reason when not), the record of edits it carries (each with when, by whom, and what it did), and the names and ranges that adjust and filter take. Changes nothing.",
+    "page": true,
+    "reads": true,
+    "input": { "type": "object", "properties": {} }
+  },
+  "crop": {
+    "description": "Keep only a rectangle of the picture, in its own pixels: x, y (the top left), w, h. A rectangle that runs past the edge is cut to the picture. One new version.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "x": { "type": "integer" },
+        "y": { "type": "integer" },
+        "w": { "type": "integer" },
+        "h": { "type": "integer" }
+      },
+      "required": ["x", "y", "w", "h"]
+    }
+  },
+  "crop_ratio": {
+    "description": "Crop to a shape: the largest rectangle of `ratio` that fits. `ratio` is \"original\" or width:height, such as \"1:1\", \"4:3\", \"3:2\", \"16:9\", or upright \"3:4\", \"2:3\", \"9:16\" (any two numbers work, \"5:4\"). It is centred on the picture, or as near as it can be to the point x, y when those are given. One new version.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "ratio": { "type": "string" },
+        "x": { "type": "number" },
+        "y": { "type": "number" }
+      },
+      "required": ["ratio"]
+    }
+  },
+  "resize": {
+    "description": "Scale the picture to w by h. Give one and the other follows in proportion; give both to set both. `unit` is \"px\" (the default) or \"percent\" of the size now; `lock: false` with one side given leaves the other as it is. At most 16384 pixels on a side. One new version.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "w": { "type": "number" },
+        "h": { "type": "number" },
+        "unit": { "enum": ["px", "percent"] },
+        "lock": { "type": "boolean" }
+      }
+    }
+  },
+  "rotate": {
+    "description": "Turn the picture 90, 180 or 270 degrees clockwise (-90 is a quarter turn left). For a few degrees, use straighten. One new version.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "degrees": { "enum": [90, 180, 270, -90] }
+      },
+      "required": ["degrees"]
+    }
+  },
+  "flip": {
+    "description": "Mirror the picture: `axis` \"across\" (left to right, the default) or \"down\" (top to bottom). One new version.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "axis": { "enum": ["across", "down", "horizontal", "vertical"] }
+      }
+    }
+  },
+  "straighten": {
+    "description": "Turn the picture by `degrees` (-45 to 45, clockwise above 0) and crop to the largest rectangle of the same shape that is still filled with picture, so no empty corners show. One new version.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "degrees": { "type": "number", "minimum": -45, "maximum": 45 }
+      },
+      "required": ["degrees"]
+    }
+  },
+  "adjust": {
+    "description": "Change light and colour, with the same names and numbers as the sliders, any of them in one call (\"exposure\": 0.3, \"warmth\": -10). exposure is in stops, -2 to 2. brightness, contrast, highlights, shadows, saturation, vibrance, warmth (above 0 warmer), tint (above 0 towards magenta, below towards green) and vignette (above 0 darkens the corners) go from -100 to 100. sharpness goes from 0 to 100. 0 leaves a thing as it is. One new version.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "exposure": { "type": "number", "minimum": -2, "maximum": 2 },
+        "brightness": { "type": "number", "minimum": -100, "maximum": 100 },
+        "contrast": { "type": "number", "minimum": -100, "maximum": 100 },
+        "highlights": { "type": "number", "minimum": -100, "maximum": 100 },
+        "shadows": { "type": "number", "minimum": -100, "maximum": 100 },
+        "saturation": { "type": "number", "minimum": -100, "maximum": 100 },
+        "vibrance": { "type": "number", "minimum": -100, "maximum": 100 },
+        "warmth": { "type": "number", "minimum": -100, "maximum": 100 },
+        "tint": { "type": "number", "minimum": -100, "maximum": 100 },
+        "sharpness": { "type": "number", "minimum": 0, "maximum": 100 },
+        "vignette": { "type": "number", "minimum": -100, "maximum": 100 }
+      }
+    }
+  },
+  "auto": {
+    "description": "Adjust light and colour by what the picture's histogram shows: exposure up when nothing reaches white, the middle tones towards a middle grey, contrast when the tones cover only part of the range, shadows opened or highlights held when much of the picture is at either end, a little vibrance when colour is weak. Answers the values it chose; a picture already balanced is left as it is (`changed: false`). One new version.",
+    "page": true,
+    "input": { "type": "object", "properties": {} }
+  },
+  "filter": {
+    "description": "Apply a named look to the whole picture, at `strength` 0 to 100 (100 when not given): vivid, warm, cool, fade, chrome, mono, noir, sepia, invert; and, as before, grayscale, brighten, darken, blur. One new version.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "name": { "enum": ["none", "vivid", "warm", "cool", "fade", "chrome", "mono", "noir", "sepia", "invert", "grayscale", "brighten", "darken", "blur"] },
+        "strength": { "type": "number", "minimum": 0, "maximum": 100 }
+      },
+      "required": ["name"]
+    }
+  },
+  "draw": {
+    "description": "Draw a line through `points` ([[x, y], …] in the picture's pixels) in `color`, `size` pixels wide. One new version.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "points": { "type": "array" },
+        "color": { "type": "string" },
+        "size": { "type": "number" }
+      },
+      "required": ["points"]
+    }
+  },
+  "text": {
+    "description": "Write `text` on the picture at x, y (the text's top left), `size` pixels tall, in `color`. Line breaks start new lines. One new version.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "x": { "type": "integer" },
+        "y": { "type": "integer" },
+        "size": { "type": "integer" },
+        "color": { "type": "string" }
+      },
+      "required": ["text"]
+    }
+  },
+  "annotate": {
+    "description": "Draw several things on the picture at once, in its own pixels. `shapes` is a list; each has a `kind` and, if wanted, `color` (like #ff3b30) and `width` in pixels. line and arrow: x, y to x2, y2 (the arrow points at x2, y2). rect and ellipse: x, y, w, h (the box they fill). pen and highlight: points [[x, y], …]. text: text, x, y (its top left), size (its height in pixels). One new version for all of them.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "shapes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": { "enum": ["line", "arrow", "rect", "ellipse", "pen", "highlight", "text"] },
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "x2": { "type": "number" },
+              "y2": { "type": "number" },
+              "w": { "type": "number" },
+              "h": { "type": "number" },
+              "points": { "type": "array" },
+              "text": { "type": "string" },
+              "size": { "type": "number" },
+              "color": { "type": "string" },
+              "width": { "type": "number" }
+            },
+            "required": ["kind"]
+          }
+        }
+      },
+      "required": ["shapes"]
+    }
+  },
+  "export": {
+    "description": "Make a copy of the picture in another kind, without changing the picture: `format` \"jpeg\", \"png\" or \"webp\" (its own kind when not given), `quality` 1 to 100 for jpeg and webp, `name` for the copy (\"Lisbon copy.png\" when not given). Answers { name, type, width, height, size, base64 }: the page cannot make a file beside its own, so write the bytes yourself with file_write { path, base64 } where the copy should go.",
+    "page": true,
+    "reads": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "format": { "enum": ["jpeg", "jpg", "png", "webp"] },
+        "quality": { "type": "number", "minimum": 1, "maximum": 100 },
+        "name": { "type": "string" }
+      }
+    }
+  }
+}

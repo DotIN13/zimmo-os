@@ -1,0 +1,245 @@
+/* ── login window ──────────────────────────────────────────────────────────── */
+
+.login {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 70px 0 44px;
+	transform-origin: 50% 40%;
+}
+.login-date {
+	font-size: 20px;
+	font-weight: 500;
+	color: #1d1d1fcc;
+}
+.login-time {
+	font-size: 132px;
+	font-weight: 600;
+	line-height: 1.12;
+	color: #1d1d1fe6;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -2px;
+	animation: rise-in 0.8s var(--ease) both;
+}
+.login-spacer {
+	flex: 1;
+}
+.login-account {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	animation: rise-in 0.8s var(--ease) both 0.08s;
+}
+.login-name {
+	font-size: 16px;
+	font-weight: 600;
+}
+.login-field {
+	width: 240px;
+	height: 38px;
+	padding: 0 6px 0 16px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	border-radius: var(--r-capsule);
+}
+.login-field.wrong {
+	animation: shake 0.3s;
+}
+@keyframes shake {
+	25% {
+		transform: translateX(-8px);
+	}
+	75% {
+		transform: translateX(8px);
+	}
+}
+.login-field input {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	outline: 0;
+	background: none;
+	font-size: 14px;
+}
+.login-field input::placeholder {
+	color: var(--muted-2);
+}
+.login-go {
+	width: 26px;
+	height: 26px;
+	border-radius: max(5px, calc(var(--r-capsule) - 6px));
+	background: #ffffff99;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--soft);
+	transition: transform 0.18s var(--pop), background 0.15s;
+}
+.login-go:hover {
+	background: #ffffffd9;
+	transform: scale(1.08);
+}
+.login-hint {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--soft);
+	min-height: 16px;
+}
+.login-footer {
+	width: 100%;
+	padding: 36px 40px 0;
+	display: flex;
+	align-items: center;
+}
+.pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 14px;
+	border-radius: var(--r-capsule);
+	font-size: 13px;
+	font-weight: 500;
+}
+.pill.security {
+	padding: 6px 12px 6px 6px;
+	font-size: 12px;
+}
+.dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--orange);
+	flex: none;
+}
+.leaf {
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: #6f8f5a;
+	color: #fff;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+}
+.leaf.small {
+	width: 16px;
+	height: 16px;
+}
+
+/* first run */
+.setup {
+	--tint-alpha: 0.85;
+	width: 400px;
+	padding: 26px 22px 20px;
+	border-radius: var(--r-surface);
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	margin: auto;
+	animation: sheet-in 0.5s var(--spring) both;
+}
+.setup h1 {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 700;
+	text-align: center;
+}
+.setup p {
+	margin: 0;
+	color: var(--muted-2);
+	text-align: center;
+}
+.setup label {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--muted-2);
+}
+.setup input[type="text"],
+.setup input[type="password"] {
+	height: 36px;
+	padding: 0 12px;
+	border-radius: var(--r-inner);
+	border: 1px solid #00000014;
+	background: #ffffffb3;
+	font-size: 14px;
+	color: var(--ink);
+	user-select: text;
+}
+.setup select {
+	height: 36px;
+	padding: 0 10px;
+	border-radius: var(--r-inner);
+	border: 1px solid #00000014;
+	background: #ffffffb3;
+	font-size: 13px;
+	color: var(--ink);
+}
+.setup .images {
+	display: flex;
+	gap: 10px;
+	justify-content: center;
+}
+.setup .images button {
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	background: #6f8f5a;
+	color: #fff;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	opacity: 0.45;
+}
+.setup .images button[aria-pressed="true"] {
+	opacity: 1;
+	outline: 3px solid #fff;
+}
+/* the cloud the account goes to, and whether it answers */
+.setup .cloudline {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	margin: 2px 0 0;
+	font-size: 13px;
+}
+.setup .cloudline .reach {
+	flex: none;
+	font-weight: 600;
+	color: var(--muted, #6e6e73);
+}
+.setup .cloudline[data-reach="true"] .reach {
+	color: var(--green, #248a3d);
+}
+.setup .cloudnote {
+	margin: 2px 0 6px;
+	font-size: 12px;
+}
+.setup .check {
+	flex-direction: row;
+	align-items: center;
+	gap: 8px;
+	font-size: 13px;
+	color: var(--ink);
+}
+.setup .go {
+	height: 40px;
+	border-radius: var(--r-button);
+	background: var(--blue);
+	color: #fff;
+	font-size: 14px;
+	font-weight: 600;
+}
+.setup .error {
+	color: var(--red);
+	min-height: 16px;
+	font-size: 12px;
+}
+

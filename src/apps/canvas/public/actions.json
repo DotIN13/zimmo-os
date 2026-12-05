@@ -1,0 +1,25 @@
+{
+  "insert": {
+    "description": "Add an item: a pen node with a type and an id, such as { type: \"note\", id: \"todo\", content: \"Book the tram\", x: 40, y: 40 }. Types: note, text, rectangle, ellipse, path, frame, icon. Give `parent` (a frame's id) to put it inside that frame.",
+    "input": { "type": "object", "properties": { "node": { "type": "object", "required": ["type", "id"] }, "parent": { "type": "string" } }, "required": ["node"] },
+    "ops": [{ "op": "add", "path": "{$find:parent}/children/-", "value": { "$input": "node" } }]
+  },
+  "update": {
+    "description": "Change fields of the item with this id: `set` is { field: value }, for example { content: \"Done\", fill: \"#d7f5dd\" }.",
+    "input": { "type": "object", "properties": { "id": { "type": "string" }, "set": { "type": "object" } }, "required": ["id", "set"] },
+    "ops": [{ "each": "set", "op": "add", "path": "{$find:id}/{$key}", "value": { "$value": true } }]
+  },
+  "move": {
+    "description": "Put the item with this id at x, y.",
+    "input": { "type": "object", "properties": { "id": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" } }, "required": ["id", "x", "y"] },
+    "ops": [
+      { "op": "add", "path": "{$find:id}/x", "value": { "$input": "x" } },
+      { "op": "add", "path": "{$find:id}/y", "value": { "$input": "y" } }
+    ]
+  },
+  "delete": {
+    "description": "Remove the item with this id.",
+    "input": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] },
+    "ops": [{ "op": "remove", "path": "{$find:id}" }]
+  }
+}

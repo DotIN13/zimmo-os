@@ -1,0 +1,375 @@
+{
+  "catalog": "zimmo/basic@1",
+  "about": "The parts a stateful page (.jui) is made of. A page is { catalog, spec, data }: the spec is a tree of these parts, the data is what they show and change. What the person does by hand changes the data, never the spec, unless they switch on design mode. Every word on a page is put there as text: nothing in a spec or in the data is ever read as markup or run as script.",
+  "language": {
+    "about": "How a spec reads the data. A value may be written as it is, or bound, or worked out.",
+    "values": {
+      "{ \"$bind\": \"/pointer\" }": "The value at a JSON pointer into the data. A part that changes its value (a Field, a Checklist, a Table) writes back to the same place.",
+      "{ \"$expr\": \"sum(/rows, price * qty)\" }": "A value worked out from the data. Read only.",
+      "\"when\": \"count(/items) > 0\"": "On any part: the part is drawn only while the expression is true."
+    },
+    "text": "In any text, braces hold an expression when they start with a pointer (\"{/trip/city}\", \"{/total | number(2)}\"), with = (\"{= price * qty}\"), or are a function call (\"{count(/items, done)}\"). The older forms {count:/items}, {done:/items} and {days:/date} still work. Braces holding anything else are left as they are.",
+    "grammar": [
+      "/a/b/0  a JSON pointer into the data. Inside a Repeat's item, \"./field\" is a field of the item and \".\" the item.",
+      "name  a field of the current item (inside count, sum, filter, map and a Repeat's item), else a field at the top of the data. item is the item, index its place from 0.",
+      "12  1.5  'text'  true  false  null",
+      "+  -  *  /  %  (put spaces around - and /, which may also be part of a pointer)",
+      "==  !=  <  <=  >  >=  and  or  not  a ? b : c  ( )",
+      "value.field  list[0]",
+      "x | fn(args)  the same as fn(x, args), read left to right"
+    ],
+    "functions": {
+      "count(list)": "How many items. count(list, cond): how many for which cond is true, for example count(/items, done).",
+      "done(list)": "How many items have done set.",
+      "sum(list, expr)": "The sum of expr over the items: sum(/rows, price * qty). sum(list) adds a list of numbers.",
+      "avg(list, expr)": "The mean.",
+      "min(list, expr)": "The smallest; also min(a, b).",
+      "max(list, expr)": "The largest; also max(a, b).",
+      "filter(list, cond)": "The items for which cond is true.",
+      "map(list, expr)": "expr for every item.",
+      "first(list)": "The first item.",
+      "last(list)": "The last item.",
+      "len(x)": "The length of a list or a text.",
+      "join(list, ', ')": "The items as one text.",
+      "contains(x, y)": "Whether a list holds y, or a text holds it (any case).",
+      "at('/pointer')": "The value at a pointer given as text.",
+      "days(date)": "Whole days from now until a date, never below 0.",
+      "today()": "Today as 2026-12-03.",
+      "now()": "This moment in milliseconds.",
+      "round(x, digits)": "Rounded.",
+      "abs(x)": "Without its sign. Also floor(x) and ceil(x).",
+      "number(x, digits)": "1,234.50",
+      "percent(x, digits)": "A share as a percentage: percent(0.42) is 42%.",
+      "money(x, 'EUR')": "€1,234.50",
+      "date(x, style)": "short: 3 Dec. medium: 3 Dec 2026. long: Thursday, 3 December 2026. weekday. time: 14:05. iso: 2026-12-03. relative: in 3 days.",
+      "upper(x)": "In capitals. Also lower(x) and trim(x).",
+      "if(cond, a, b)": "a when cond is true, else b.",
+      "default(x, y)": "x, or y when x is empty.",
+      "plural(n, 'item', 'items')": "\"1 item\", \"3 items\"."
+    }
+  },
+  "common": [
+    { "name": "when", "kind": "text", "about": "An expression. The part is drawn only while it is true." }
+  ],
+  "groups": ["Layout", "Text", "Lists", "Fields", "Actions", "Numbers", "Media"],
+  "parts": {
+    "Stack": {
+      "group": "Layout",
+      "about": "Its children one under the other.",
+      "container": true,
+      "options": [{ "name": "gap", "kind": "select", "values": ["tight", "normal", "loose"], "default": "tight", "about": "The room between children." }],
+      "example": { "type": "Stack", "children": [] }
+    },
+    "Row": {
+      "group": "Layout",
+      "about": "Its children side by side. They wrap in a narrow window.",
+      "container": true,
+      "options": [
+        { "name": "align", "kind": "select", "values": ["center", "start", "end", "stretch"], "default": "center", "about": "How children line up across the row." },
+        { "name": "gap", "kind": "select", "values": ["tight", "normal", "loose"], "default": "normal" }
+      ],
+      "example": { "type": "Row", "children": [] }
+    },
+    "Grid": {
+      "group": "Layout",
+      "about": "Its children in equal columns, as many as fit. Good for cards and number tiles.",
+      "container": true,
+      "options": [{ "name": "min", "kind": "number", "default": 160, "about": "The least width of a column in px." }],
+      "example": { "type": "Grid", "min": 160, "children": [{ "type": "Card", "title": "A card", "text": "Words about it." }] }
+    },
+    "Card": {
+      "group": "Layout",
+      "about": "A bordered box with a title, a line of words and children.",
+      "container": true,
+      "options": [
+        { "name": "title", "kind": "text" },
+        { "name": "text", "kind": "long" },
+        { "name": "tone", "kind": "select", "values": ["plain", "tinted"], "default": "plain" }
+      ],
+      "example": { "type": "Card", "title": "A card", "text": "Words about it.", "children": [] }
+    },
+    "Tabs": {
+      "group": "Layout",
+      "about": "Tabs across the top, one pane shown at a time. Its children are Tab parts. Which tab is shown is kept on the screen, or in the data when selected is bound.",
+      "container": true,
+      "children": "Tab",
+      "options": [{ "name": "selected", "kind": "bind", "about": "Where the shown tab's id is kept in the data. Leave empty to keep it on the screen only." }],
+      "example": { "type": "Tabs", "children": [{ "type": "Tab", "label": "First", "children": [{ "type": "Text", "text": "The first pane." }] }, { "type": "Tab", "label": "Second", "children": [{ "type": "Text", "text": "The second pane." }] }] }
+    },
+    "Tab": {
+      "group": "Layout",
+      "about": "One tab of a Tabs part: a label and its children.",
+      "container": true,
+      "inside": "Tabs",
+      "options": [
+        { "name": "label", "kind": "text" },
+        { "name": "id", "kind": "text", "about": "Its name in the data when the Tabs' selected is bound. Its place from 0 when left out." }
+      ],
+      "example": { "type": "Tab", "label": "Tab", "children": [] }
+    },
+    "Accordion": {
+      "group": "Layout",
+      "about": "Sections that open and close. Its children are Section parts.",
+      "container": true,
+      "children": "Section",
+      "options": [{ "name": "single", "kind": "toggle", "default": false, "about": "Opening one section closes the others." }],
+      "example": { "type": "Accordion", "children": [{ "type": "Section", "title": "A section", "open": true, "children": [{ "type": "Text", "text": "What is inside." }] }] }
+    },
+    "Section": {
+      "group": "Layout",
+      "about": "One section of an Accordion: a title and its children.",
+      "container": true,
+      "inside": "Accordion",
+      "options": [
+        { "name": "title", "kind": "text" },
+        { "name": "open", "kind": "toggle", "default": false, "about": "Open when the page is first shown." }
+      ],
+      "example": { "type": "Section", "title": "A section", "children": [] }
+    },
+    "Repeat": {
+      "group": "Layout",
+      "about": "Draws its item once for every item of a list. Inside the item, bare names are the item's fields (\"{= name}\"), and \"./field\" binds to one.",
+      "options": [
+        { "name": "items", "kind": "bind", "about": "The list in the data." },
+        { "name": "where", "kind": "text", "about": "An expression: only items for which it is true are drawn." },
+        { "name": "limit", "kind": "number", "about": "At most this many." }
+      ],
+      "slots": ["item", "empty"],
+      "example": { "type": "Repeat", "items": { "$bind": "/people" }, "item": { "type": "Card", "title": "{= name}", "text": "{= role}" }, "empty": { "type": "Empty", "title": "Nobody yet" } }
+    },
+    "Split": {
+      "group": "Layout",
+      "about": "A whole page with a sidebar: sections at the left, one pane at the right, and a few tools at the top right. Only as the top part.",
+      "root": true,
+      "options": [
+        { "name": "sidebar", "kind": "json", "about": "{ search: true, items: [{ id, label }], selected: { \"$bind\": \"/view\" } }" },
+        { "name": "toolbar", "kind": "json", "about": "[{ icon, label, action, input, focus }]: a tool raises its action, or puts the keyboard in a control (focus: \"add\")." },
+        { "name": "summary", "kind": "text", "about": "The window's one line for agents." }
+      ],
+      "slots": ["panes"],
+      "example": { "type": "Split", "sidebar": { "items": [{ "id": "one", "label": "One" }], "selected": { "$bind": "/view" } }, "panes": { "one": { "type": "Stack", "children": [] } } }
+    },
+    "Divider": { "group": "Layout", "about": "A hairline across.", "options": [], "example": { "type": "Divider" } },
+    "Spacer": { "group": "Layout", "about": "Takes up the room that is left in a Row or a Stack.", "options": [], "example": { "type": "Spacer" } },
+    "Heading": {
+      "group": "Text",
+      "about": "A title, in one of three sizes.",
+      "options": [
+        { "name": "text", "kind": "text" },
+        { "name": "size", "kind": "select", "values": ["large", "medium", "small"], "default": "large" }
+      ],
+      "example": { "type": "Heading", "text": "A heading", "size": "medium" }
+    },
+    "Text": {
+      "group": "Text",
+      "about": "A paragraph of plain words.",
+      "options": [
+        { "name": "text", "kind": "long" },
+        { "name": "tone", "kind": "select", "values": ["plain", "muted", "good", "warn", "bad"], "default": "plain" }
+      ],
+      "example": { "type": "Text", "text": "Some words." }
+    },
+    "Rich": {
+      "group": "Text",
+      "about": "Lines with a few marks: **bold**, *italic*, `code` and [words](https://address). A line that starts with \"- \" is a bullet. A link shows where it goes and is opened by the person; only http, https and mailto addresses are links.",
+      "options": [{ "name": "text", "kind": "long" }],
+      "example": { "type": "Rich", "text": "Words with **bold**, *italic* and a [link](https://example.com).\n- A bullet" }
+    },
+    "Byline": {
+      "group": "Text",
+      "about": "A small line under a heading, with someone's face before it.",
+      "options": [
+        { "name": "text", "kind": "text" },
+        { "name": "actor", "kind": "text", "about": "The id of a person or an agent, for the face." }
+      ],
+      "example": { "type": "Byline", "text": "{done:/items} of {count:/items} done" }
+    },
+    "Badge": {
+      "group": "Text",
+      "about": "A word or two in a small label. Put several in a Row.",
+      "options": [
+        { "name": "text", "kind": "text" },
+        { "name": "tone", "kind": "select", "values": ["plain", "accent", "good", "warn", "bad"], "default": "plain" }
+      ],
+      "example": { "type": "Badge", "text": "New", "tone": "accent" }
+    },
+    "Callout": {
+      "group": "Text",
+      "about": "A note set apart from the rest. Its text takes the marks of Rich.",
+      "options": [
+        { "name": "title", "kind": "text" },
+        { "name": "text", "kind": "long" },
+        { "name": "tone", "kind": "select", "values": ["info", "good", "warn", "bad"], "default": "info" }
+      ],
+      "example": { "type": "Callout", "tone": "info", "title": "Worth knowing", "text": "A note set apart from the rest." }
+    },
+    "Empty": {
+      "group": "Text",
+      "about": "What to show where there is nothing yet: an icon, a title, a line, and a button if there is something to do.",
+      "options": [
+        { "name": "title", "kind": "text" },
+        { "name": "text", "kind": "text" },
+        { "name": "icon", "kind": "text", "default": "inbox", "about": "An icon's name." },
+        { "name": "label", "kind": "text", "about": "A button's words." },
+        { "name": "action", "kind": "text", "about": "The ui.action the button raises." }
+      ],
+      "example": { "type": "Empty", "title": "Nothing here yet", "text": "What is added will show here." }
+    },
+    "List": {
+      "group": "Lists",
+      "about": "Rows of words: each item is a text, or { label, note }.",
+      "options": [
+        { "name": "items", "kind": "bind", "about": "The list in the data." },
+        { "name": "ordered", "kind": "toggle", "default": false, "about": "Numbered." }
+      ],
+      "example": { "type": "List", "items": { "$bind": "/reading" } }
+    },
+    "Checklist": {
+      "group": "Lists",
+      "about": "Items to tick: { label, note, done }. With editable, an item is renamed on double click (or Enter on its words), removed with its x (or Delete), and moved by its grip (or Alt and the arrow keys).",
+      "options": [
+        { "name": "items", "kind": "bind", "about": "The list in the data." },
+        { "name": "addable", "kind": "toggle", "default": false, "about": "A line at the foot to add an item." },
+        { "name": "editable", "kind": "toggle", "follows": "addable", "about": "Rename, remove and reorder by hand. When left out it follows addable." }
+      ],
+      "example": { "type": "Checklist", "items": { "$bind": "/items" }, "addable": true }
+    },
+    "Table": {
+      "group": "Lists",
+      "about": "Rows and columns from a list of objects. A header sorts by its column (the order is kept on the screen, the data stays as it is). With editable, cells are changed in place; with addable and removable, rows are added and removed.",
+      "options": [
+        { "name": "rows", "kind": "bind", "about": "The list of rows in the data." },
+        { "name": "columns", "kind": "json", "about": "[{ key, label, kind: text | number | date | check | select, options, align: left | right | center, format: number | money | percent | short | medium | long, currency, digits, total: sum | avg | count, editable, sortable, default }]" },
+        { "name": "sortable", "kind": "toggle", "default": true },
+        { "name": "editable", "kind": "toggle", "default": false, "about": "Cells can be changed by hand." },
+        { "name": "addable", "kind": "toggle", "follows": "editable", "about": "A button to add a row. Follows editable when left out." },
+        { "name": "removable", "kind": "toggle", "follows": "editable", "about": "An x on each row. Follows editable when left out." },
+        { "name": "empty", "kind": "text", "default": "No rows yet." }
+      ],
+      "example": { "type": "Table", "rows": { "$bind": "/rows" }, "editable": true, "columns": [{ "key": "what", "label": "What" }, { "key": "cost", "label": "Cost", "kind": "number", "format": "money", "total": "sum" }] }
+    },
+    "Field": {
+      "group": "Fields",
+      "about": "One value of the data, changed by hand. kind: text, long (several lines), number, date, time, select, radio, toggle, slider, color, stepper.",
+      "options": [
+        { "name": "label", "kind": "text" },
+        { "name": "bind", "kind": "pointer", "about": "Where the value is kept: a JSON pointer into the data." },
+        { "name": "kind", "kind": "select", "values": ["text", "long", "number", "date", "time", "select", "radio", "toggle", "slider", "color", "stepper"], "default": "text" },
+        { "name": "placeholder", "kind": "text" },
+        { "name": "options", "kind": "json", "about": "For select and radio: [\"a\", \"b\"] or [{ value, label }]. For color: a few colours to pick from." },
+        { "name": "min", "kind": "number", "about": "For number, slider and stepper." },
+        { "name": "max", "kind": "number" },
+        { "name": "step", "kind": "number" },
+        { "name": "help", "kind": "text", "about": "A quiet line under the control." }
+      ],
+      "example": { "type": "Field", "label": "Name", "bind": "/name", "kind": "text" }
+    },
+    "Buttons": { "group": "Actions", "about": "A row of buttons.", "container": true, "children": "Button", "options": [], "example": { "type": "Buttons", "children": [{ "type": "Button", "label": "Do it", "action": "do", "kind": "primary" }] } },
+    "Button": {
+      "group": "Actions",
+      "about": "Pressed, it makes the changes in set (if any), then raises its action as a ui.action event for whoever opened the window.",
+      "options": [
+        { "name": "label", "kind": "text" },
+        { "name": "action", "kind": "text", "about": "The name of the ui.action. With no action and no set, the label is used." },
+        { "name": "kind", "kind": "select", "values": ["plain", "primary", "danger", "quiet"], "default": "plain" },
+        { "name": "icon", "kind": "text", "about": "An icon's name, such as plus, check or trash-2." },
+        { "name": "input", "kind": "json", "about": "What goes with the action." },
+        { "name": "set", "kind": "json", "about": "Changes to the data made at the press: { \"/pointer\": value }. A value may be { \"$expr\": \"/count + 1\" }." }
+      ],
+      "example": { "type": "Button", "label": "Press", "action": "press" }
+    },
+    "Progress": {
+      "group": "Numbers",
+      "about": "A bar for how far along something is, with \"3 of 5\" beside its label.",
+      "options": [
+        { "name": "label", "kind": "text" },
+        { "name": "value", "kind": "value" },
+        { "name": "max", "kind": "value", "default": 100 }
+      ],
+      "example": { "type": "Progress", "label": "Done", "value": { "$expr": "done(/items)" }, "max": { "$expr": "count(/items)" } }
+    },
+    "Meter": {
+      "group": "Numbers",
+      "about": "A level between a least and a most. Below low it is amber, above high red.",
+      "options": [
+        { "name": "label", "kind": "text" },
+        { "name": "value", "kind": "value" },
+        { "name": "min", "kind": "value", "default": 0 },
+        { "name": "max", "kind": "value", "default": 100 },
+        { "name": "low", "kind": "value" },
+        { "name": "high", "kind": "value" },
+        { "name": "unit", "kind": "text" }
+      ],
+      "example": { "type": "Meter", "label": "Budget used", "value": 62, "max": 100, "high": 90, "unit": "%" }
+    },
+    "Stat": {
+      "group": "Numbers",
+      "about": "A number tile: a small label, a large value, a note under it. Put a few in a Grid.",
+      "options": [
+        { "name": "label", "kind": "text" },
+        { "name": "value", "kind": "value", "about": "A number, text with {expressions}, or a bound value." },
+        { "name": "format", "kind": "select", "values": ["", "number", "money", "percent"], "default": "" },
+        { "name": "note", "kind": "text" },
+        { "name": "tone", "kind": "select", "values": ["plain", "good", "warn", "bad"], "default": "plain", "about": "Colours the note." }
+      ],
+      "example": { "type": "Stat", "label": "Total", "value": 128, "note": "This week" }
+    },
+    "Chart": {
+      "group": "Numbers",
+      "about": "A small drawing of numbers: bars, a line, or a ring. Bars and a line take a list (numbers, or items with a value and a label); a ring takes one value of a max.",
+      "options": [
+        { "name": "kind", "kind": "select", "values": ["bars", "line", "ring"], "default": "bars" },
+        { "name": "title", "kind": "text" },
+        { "name": "data", "kind": "value", "about": "For bars and a line: the list." },
+        { "name": "valueKey", "kind": "text", "default": "value", "about": "The field of each item that holds its number." },
+        { "name": "labelKey", "kind": "text", "default": "label" },
+        { "name": "value", "kind": "value", "about": "For a ring: the value." },
+        { "name": "max", "kind": "value", "about": "The top of the scale. A ring's whole (100 when left out)." },
+        { "name": "unit", "kind": "text" },
+        { "name": "height", "kind": "number", "default": 120 }
+      ],
+      "example": { "type": "Chart", "kind": "bars", "title": "This week", "data": [3, 5, 2, 8, 6] }
+    },
+    "Countdown": {
+      "group": "Numbers",
+      "about": "What is left until a date or a moment, counting down while the page is open.",
+      "options": [
+        { "name": "label", "kind": "text" },
+        { "name": "to", "kind": "value", "about": "A date (2026-12-24) or a moment (2026-12-24T18:00)." },
+        { "name": "done", "kind": "text", "default": "Now", "about": "What it says once the moment has come." }
+      ],
+      "example": { "type": "Countdown", "label": "Until the trip", "to": { "$bind": "/date" } }
+    },
+    "Timer": {
+      "group": "Numbers",
+      "about": "A stopwatch with Start, Pause and Reset. Its state, { running, since, elapsed }, is kept in the data, so every screen and every agent sees the same time.",
+      "options": [
+        { "name": "label", "kind": "text" },
+        { "name": "bind", "kind": "pointer", "about": "Where its state is kept in the data." }
+      ],
+      "example": { "type": "Timer", "label": "Timer", "bind": "/timer" }
+    },
+    "Picture": {
+      "group": "Media",
+      "about": "A picture: a data:image address, an https address (fetched through the Core's proxy), or a ZimmoOS path, which shows only when the page's app may read that folder.",
+      "options": [
+        { "name": "src", "kind": "text" },
+        { "name": "alt", "kind": "text", "about": "What the picture shows, for someone who cannot see it." },
+        { "name": "caption", "kind": "text" },
+        { "name": "fit", "kind": "select", "values": ["contain", "cover"], "default": "contain" },
+        { "name": "height", "kind": "number", "about": "In px. Its own height when left out." }
+      ],
+      "example": { "type": "Picture", "src": "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='120'%3E%3Crect width='320' height='120' fill='%23d9dbe3'/%3E%3C/svg%3E", "alt": "A grey box", "caption": "A caption" }
+    },
+    "Glance": {
+      "group": "Media",
+      "about": "A whole page as one menu bar item: an icon and a few words. Only as the top part, in an app whose window sits in the menu bar.",
+      "root": true,
+      "options": [
+        { "name": "icon", "kind": "text" },
+        { "name": "text", "kind": "text" }
+      ],
+      "example": { "type": "Glance", "icon": "clock", "text": "{days:/date} days" }
+    }
+  }
+}

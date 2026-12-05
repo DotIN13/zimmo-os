@@ -1,0 +1,15 @@
+[package]
+name = "zimmod"
+description = "The Zimmo Core as a program."
+edition.workspace = true
+version.workspace = true
+publish = false
+license.workspace = true
+
+[[bin]]
+name = "zimmod"
+path = "src/main.rs"
+
+[dependencies]
+zimmo-core = { path = "../zimmo-core" }
+tokio = { version = "1", features = ["full"] }

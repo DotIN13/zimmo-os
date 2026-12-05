@@ -1,0 +1,676 @@
+{
+	"about": "The conformance cases for can(actor, verb, resource) (spec §9.3, §11.4), as data: every Core must give these answers from contracts/rules.json. `expected` is ok, or the refusal's code. A case is judged in `world` at `now`, unless it carries a world of its own; `capability` is the capability a refusal must name. `holds` are cases for how one capability covers another. Generated from the reference build's test/can.cases.json and test/can.test.mjs by suite/tools/dump-contracts.mjs, which runs each case against the reference's can(); do not edit by hand.",
+	"now": 1800000000000,
+	"world": {
+		"home": "/Users/ana",
+		"locked": [
+			"wallpaper"
+		],
+		"grants": [
+			{
+				"actor": "scout",
+				"allow": "share.create",
+				"task": "t1"
+			},
+			{
+				"actor": "scout",
+				"allow": "fs.write:/Users/ana/Documents/Notes",
+				"until": 9999999999999
+			}
+		]
+	},
+	"actors": {
+		"ana": {
+			"id": "ana",
+			"kind": "person"
+		},
+		"scout": {
+			"id": "scout",
+			"kind": "agent",
+			"capabilities": [
+				"fs.read:/Users/ana/Agents/scout",
+				"fs.write:/Users/ana/Agents/scout",
+				"fs.read:/Users/ana/Documents/Trip",
+				"fs.write:/Users/ana/Documents/Trip",
+				"shell.customize:menubar"
+			]
+		},
+		"echo": {
+			"id": "echo",
+			"kind": "agent",
+			"capabilities": [
+				"fs.read:/Users/ana/Agents/echo",
+				"fs.write:/Users/ana/Agents/echo",
+				"shell.customize"
+			]
+		},
+		"halted": {
+			"id": "halted",
+			"kind": "agent",
+			"capabilities": [
+				"fs.read:/Users/ana"
+			],
+			"stopped": true
+		},
+		"planner": {
+			"id": "app:trip",
+			"kind": "app",
+			"capabilities": [
+				"fs.write:/Users/ana/Documents/Trip"
+			]
+		},
+		"monitor": {
+			"id": "zimmo.monitor",
+			"kind": "service"
+		},
+		"core": {
+			"id": "zimmo.core",
+			"kind": "core"
+		}
+	},
+	"cases": [
+		{
+			"actor": "ana",
+			"verb": "file.write",
+			"resource": {
+				"path": "/Users/ana/Desktop/a.md"
+			},
+			"expected": "ok",
+			"why": "people hold everything in their home"
+		},
+		{
+			"actor": "ana",
+			"verb": "file.read",
+			"resource": {
+				"path": "/System/Apps/sticker.app/manifest.json"
+			},
+			"expected": "ok",
+			"why": "everyone reads /System"
+		},
+		{
+			"actor": "ana",
+			"verb": "file.write",
+			"resource": {
+				"path": "/System/Apps/sticker.app/manifest.json"
+			},
+			"expected": "no_capability",
+			"why": "/System is read-only, for the person too"
+		},
+		{
+			"actor": "ana",
+			"verb": "file.purge",
+			"resource": {
+				"path": "/Users/ana/Trash/a.md"
+			},
+			"expected": "ok",
+			"why": "the person deletes for good"
+		},
+		{
+			"actor": "ana",
+			"verb": "session.approve",
+			"resource": {},
+			"expected": "ok",
+			"why": "the person approves sign-ins"
+		},
+		{
+			"actor": "ana",
+			"verb": "notify.ask",
+			"resource": {},
+			"expected": "no_capability",
+			"why": "only the Core sends asks of its kinds"
+		},
+		{
+			"actor": "scout",
+			"verb": "file.read",
+			"resource": {
+				"path": "/Users/ana/Agents/scout/notes.md"
+			},
+			"expected": "ok",
+			"why": "an agent always has its own folder"
+		},
+		{
+			"actor": "scout",
+			"verb": "file.write",
+			"resource": {
+				"path": "/Users/ana/Agents/scout/notes.md"
+			},
+			"expected": "ok",
+			"why": "and may write there"
+		},
+		{
+			"actor": "scout",
+			"verb": "file.write",
+			"resource": {
+				"path": "/Users/ana/Documents/Trip/plan.jui"
+			},
+			"expected": "ok",
+			"why": "a granted folder covers the files under it"
+		},
+		{
+			"actor": "scout",
+			"verb": "file.write",
+			"resource": {
+				"path": "/Users/ana/Documents/Trip"
+			},
+			"expected": "ok",
+			"why": "and the folder itself"
+		},
+		{
+			"actor": "scout",
+			"verb": "file.write",
+			"resource": {
+				"path": "/Users/ana/Documents/Tripwire/x.md"
+			},
+			"expected": "no_capability",
+			"why": "a folder's name is not a prefix of another's"
+		},
+		{
+			"actor": "scout",
+			"verb": "file.read",
+			"resource": {
+				"path": "/Users/ana/Documents/Thesis/outline.md"
+			},
+			"expected": "no_capability",
+			"why": "nothing outside what was granted"
+		},
+		{
+			"actor": "scout",
+			"verb": "file.read",
+			"resource": {
+				"path": "/Users/ana/Agents/echo/x.md"
+			},
+			"expected": "no_capability",
+			"why": "not another agent's folder"
+		},
+		{
+			"actor": "scout",
+			"verb": "file.read",
+			"resource": {
+				"path": "/System/Apps/doc.app/manifest.json"
+			},
+			"expected": "ok",
+			"why": "agents read /System"
+		},
+		{
+			"actor": "scout",
+			"verb": "file.write",
+			"resource": {
+				"path": "/System/Apps/doc.app/manifest.json"
+			},
+			"expected": "no_capability",
+			"why": "and never write it"
+		},
+		{
+			"actor": "scout",
+			"verb": "file.delete",
+			"resource": {
+				"path": "/Users/ana/Documents/Trip/old.md"
+			},
+			"expected": "ok",
+			"why": "agents delete to the Trash where they may write"
+		},
+		{
+			"actor": "scout",
+			"verb": "file.purge",
+			"resource": {
+				"path": "/Users/ana/Trash/old.md"
+			},
+			"expected": "no_capability",
+			"why": "agents never delete for good"
+		},
+		{
+			"actor": "scout",
+			"verb": "file.write",
+			"resource": {
+				"path": "/Users/ana/Documents/Notes/a.md"
+			},
+			"expected": "ok",
+			"why": "a standing grant adds reach until it ends"
+		},
+		{
+			"actor": "scout",
+			"verb": "window.change",
+			"resource": {
+				"path": "/Users/ana/Documents/Trip/plan.jui"
+			},
+			"expected": "ok",
+			"why": "a window not in focus updates live"
+		},
+		{
+			"actor": "scout",
+			"verb": "window.change",
+			"resource": {
+				"path": "/Users/ana/Documents/Trip/plan.jui",
+				"held": true
+			},
+			"expected": "held",
+			"why": "the focused window is held"
+		},
+		{
+			"actor": "ana",
+			"verb": "window.change",
+			"resource": {
+				"path": "/Users/ana/Documents/Trip/plan.jui",
+				"held": true
+			},
+			"expected": "ok",
+			"why": "never for the person themself"
+		},
+		{
+			"actor": "scout",
+			"verb": "window.focus",
+			"resource": {},
+			"expected": "no_capability",
+			"why": "agents never take focus"
+		},
+		{
+			"actor": "scout",
+			"verb": "workspace.switch",
+			"resource": {},
+			"expected": "no_capability",
+			"why": "agents never switch the person's view"
+		},
+		{
+			"actor": "scout",
+			"verb": "workspace.create",
+			"resource": {},
+			"expected": "ok",
+			"why": "agents may make workspaces"
+		},
+		{
+			"actor": "scout",
+			"verb": "workspace.edit",
+			"resource": {
+				"owner": "scout"
+			},
+			"expected": "ok",
+			"why": "and rename or remove their own"
+		},
+		{
+			"actor": "scout",
+			"verb": "workspace.edit",
+			"resource": {
+				"owner": "ana"
+			},
+			"expected": "no_capability",
+			"why": "only their own"
+		},
+		{
+			"actor": "scout",
+			"verb": "window.close",
+			"resource": {
+				"owner": "ana"
+			},
+			"expected": "no_capability",
+			"why": "agents close only windows they opened"
+		},
+		{
+			"actor": "scout",
+			"verb": "share.create",
+			"resource": {
+				"task": "t2"
+			},
+			"expected": "needs_person",
+			"why": "sharing needs the person's press"
+		},
+		{
+			"actor": "scout",
+			"verb": "share.create",
+			"resource": {
+				"task": "t1"
+			},
+			"expected": "ok",
+			"why": "unless the person allowed it for this task"
+		},
+		{
+			"actor": "scout",
+			"verb": "share.link",
+			"resource": {},
+			"expected": "no_capability",
+			"why": "agents never make link shares"
+		},
+		{
+			"actor": "scout",
+			"verb": "app.publish",
+			"resource": {},
+			"expected": "needs_person",
+			"why": "publishing needs the person's press"
+		},
+		{
+			"actor": "scout",
+			"verb": "file.bind.agent-app",
+			"resource": {},
+			"expected": "needs_person",
+			"why": "rebinding to an app an agent wrote is a confirm"
+		},
+		{
+			"actor": "scout",
+			"verb": "app.disable",
+			"resource": {
+				"owner": "scout"
+			},
+			"expected": "ok",
+			"why": "an agent switches off its own app"
+		},
+		{
+			"actor": "scout",
+			"verb": "app.disable",
+			"resource": {
+				"owner": "echo"
+			},
+			"expected": "no_capability",
+			"why": "not another's"
+		},
+		{
+			"actor": "scout",
+			"verb": "session.approve",
+			"resource": {},
+			"expected": "no_capability",
+			"why": "no agent approves sign-ins"
+		},
+		{
+			"actor": "scout",
+			"verb": "agent.create",
+			"resource": {},
+			"expected": "no_capability",
+			"why": "no agent creates agents"
+		},
+		{
+			"actor": "scout",
+			"verb": "agent.edit",
+			"resource": {},
+			"expected": "no_capability",
+			"why": "no agent changes capabilities"
+		},
+		{
+			"actor": "scout",
+			"verb": "key.create",
+			"resource": {},
+			"expected": "no_capability",
+			"why": "no agent makes keys"
+		},
+		{
+			"actor": "scout",
+			"verb": "session.unlock",
+			"resource": {},
+			"expected": "no_capability",
+			"why": "no agent unlocks"
+		},
+		{
+			"actor": "scout",
+			"verb": "notify.ask",
+			"resource": {},
+			"expected": "no_capability",
+			"why": "asks of the Core's kinds are refused"
+		},
+		{
+			"actor": "scout",
+			"verb": "notify.question",
+			"resource": {},
+			"expected": "ok",
+			"why": "agents may ask a question with buttons"
+		},
+		{
+			"actor": "scout",
+			"verb": "notify.read",
+			"resource": {
+				"owner": "scout"
+			},
+			"expected": "ok",
+			"why": "agents read their own notifications"
+		},
+		{
+			"actor": "scout",
+			"verb": "notify.read",
+			"resource": {
+				"owner": "echo"
+			},
+			"expected": "no_capability",
+			"why": "not another's"
+		},
+		{
+			"actor": "scout",
+			"verb": "task.undo",
+			"resource": {
+				"owner": "scout"
+			},
+			"expected": "ok",
+			"why": "an agent may undo its own task"
+		},
+		{
+			"actor": "scout",
+			"verb": "task.undo",
+			"resource": {
+				"owner": "echo"
+			},
+			"expected": "no_capability",
+			"why": "not another's"
+		},
+		{
+			"actor": "scout",
+			"verb": "shell.customize",
+			"resource": {
+				"part": "menubar"
+			},
+			"expected": "ok",
+			"why": "a narrowed shell capability covers its part"
+		},
+		{
+			"actor": "scout",
+			"verb": "shell.customize",
+			"resource": {
+				"part": "dock"
+			},
+			"expected": "no_capability",
+			"why": "and no other part"
+		},
+		{
+			"actor": "echo",
+			"verb": "shell.customize",
+			"resource": {
+				"part": "dock"
+			},
+			"expected": "ok",
+			"why": "the whole capability covers every part"
+		},
+		{
+			"actor": "echo",
+			"verb": "shell.customize",
+			"resource": {
+				"part": "wallpaper"
+			},
+			"expected": "no_capability",
+			"why": "except parts the person locked"
+		},
+		{
+			"actor": "ana",
+			"verb": "shell.customize",
+			"resource": {
+				"part": "wallpaper"
+			},
+			"expected": "ok",
+			"why": "the person changes locked parts"
+		},
+		{
+			"actor": "halted",
+			"verb": "file.read",
+			"resource": {
+				"path": "/Users/ana/Desktop/a.md"
+			},
+			"expected": "stopped",
+			"why": "Stop halts every call of a stopped agent"
+		},
+		{
+			"actor": "halted",
+			"verb": "notify.tell",
+			"resource": {},
+			"expected": "stopped",
+			"why": "tells included"
+		},
+		{
+			"actor": "planner",
+			"verb": "file.write",
+			"resource": {
+				"path": "/Users/ana/Documents/Trip/plan.jui"
+			},
+			"expected": "ok",
+			"why": "an app acts with its own capabilities"
+		},
+		{
+			"actor": "planner",
+			"verb": "file.write",
+			"resource": {
+				"path": "/Users/ana/Desktop/a.md"
+			},
+			"expected": "no_capability",
+			"why": "never its author's"
+		},
+		{
+			"actor": "planner",
+			"verb": "notify.tell",
+			"resource": {},
+			"expected": "ok",
+			"why": "apps may send tells"
+		},
+		{
+			"actor": "planner",
+			"verb": "notify.question",
+			"resource": {},
+			"expected": "no_capability",
+			"why": "not questions"
+		},
+		{
+			"actor": "planner",
+			"verb": "share.create",
+			"resource": {},
+			"expected": "no_capability",
+			"why": "apps never share"
+		},
+		{
+			"actor": "planner",
+			"verb": "app.write",
+			"resource": {},
+			"expected": "no_capability",
+			"why": "apps do not install apps"
+		},
+		{
+			"actor": "monitor",
+			"verb": "file.read",
+			"resource": {
+				"path": "/Users/ana/Documents/Thesis/outline.md"
+			},
+			"expected": "ok",
+			"why": "the monitor reads everything"
+		},
+		{
+			"actor": "monitor",
+			"verb": "file.write",
+			"resource": {
+				"path": "/Users/ana/Documents/Thesis/outline.md"
+			},
+			"expected": "no_capability",
+			"why": "and writes nothing"
+		},
+		{
+			"actor": "monitor",
+			"verb": "notify.tell",
+			"resource": {},
+			"expected": "ok",
+			"why": "it may notify"
+		},
+		{
+			"actor": "monitor",
+			"verb": "log.read",
+			"resource": {},
+			"expected": "ok",
+			"why": "it reads the call log"
+		},
+		{
+			"actor": "core",
+			"verb": "notify.ask",
+			"resource": {},
+			"expected": "ok",
+			"why": "the Core sends asks"
+		},
+		{
+			"actor": "scout",
+			"verb": "made.up",
+			"resource": {},
+			"expected": "no_capability",
+			"why": "a verb with no rule is refused"
+		},
+		{
+			"actor": "scout",
+			"verb": "file.read",
+			"resource": {
+				"path": "/Users/ana/Documents/Thesis/outline.md"
+			},
+			"expected": "no_capability",
+			"capability": "fs.read:/Users/ana/Documents/Thesis/outline.md",
+			"why": "a refusal names the capability that is missing"
+		},
+		{
+			"actor": "scout",
+			"verb": "share.create",
+			"resource": {},
+			"world": {
+				"home": "/Users/ana",
+				"locked": [
+					"wallpaper"
+				],
+				"grants": [
+					{
+						"actor": "scout",
+						"allow": "share.create",
+						"until": 1000
+					}
+				],
+				"now": 2000
+			},
+			"expected": "needs_person",
+			"why": "a grant that has ended no longer counts"
+		}
+	],
+	"holds": [
+		{
+			"capabilities": [
+				"net:*"
+			],
+			"need": "net:api.example.com",
+			"expected": true,
+			"why": "a star covers every argument"
+		},
+		{
+			"capabilities": [
+				"net:*.example.com"
+			],
+			"need": "net:api.example.com",
+			"expected": true,
+			"why": "a host pattern covers the hosts under it"
+		},
+		{
+			"capabilities": [
+				"net:example.org"
+			],
+			"need": "net:api.example.com",
+			"expected": false,
+			"why": "another host is not covered"
+		},
+		{
+			"capabilities": [
+				"shell.customize"
+			],
+			"need": "shell.customize:dock",
+			"expected": true,
+			"why": "a capability with no argument covers every argument"
+		},
+		{
+			"capabilities": [
+				"fs.read:/Users/ana/Documents"
+			],
+			"need": "fs.write:/Users/ana/Documents/a.md",
+			"expected": false,
+			"why": "capabilities match by name first"
+		}
+	]
+}

@@ -1,0 +1,1 @@
+# Tools of contracts/tools.json that this Core does not run yet, in the contract's order.

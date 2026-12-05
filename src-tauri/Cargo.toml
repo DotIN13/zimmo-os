@@ -1,0 +1,20 @@
+[package]
+name = "zimmo-app"
+description = "ZimmoOS as a native app: the Zimmo Core inside it, the shell in its windows (spec §11.1, R4)."
+edition.workspace = true
+version.workspace = true
+publish = false
+license.workspace = true
+
+[[bin]]
+name = "ZimmoOS"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+zimmo-core = { path = "../crates/zimmo-core" }
+tauri = { version = "2", features = [] }
+tokio = { version = "1", features = ["full"] }
+serde_json = "1"

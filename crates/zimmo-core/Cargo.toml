@@ -1,0 +1,45 @@
+[package]
+name = "zimmo-core"
+description = "The Zimmo Core: the one owner of truth. Files as merging documents, one permission table, tasks, notices, the tools and the doors."
+edition.workspace = true
+version.workspace = true
+publish = false
+license.workspace = true
+
+[dependencies]
+zimmo-doc = { path = "../zimmo-doc" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+indexmap = "2"
+rusqlite = { version = "0.43", features = ["bundled"] }
+tokio = { version = "1", features = ["full"] }
+axum = { version = "0.8", features = ["ws", "macros"] }
+futures = "0.3"
+tokio-tungstenite = { version = "0.29", features = ["rustls-tls-webpki-roots"] }
+sha2 = "0.10"
+sha1 = "0.10"
+hmac = "0.12"
+hex = "0.4"
+base64 = "0.22"
+rand = "0.9"
+scrypt = { version = "0.11", default-features = false }
+ed25519-dalek = "2"
+subtle = "2"
+regex = "1"
+unicode-normalization = "0.1"
+parking_lot = "0.12"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2"] }
+url = "2.5.9"
+wasmtime = { version = "51.0.0", default-features = false, features = ["runtime", "cranelift", "wat", "std", "async", "anyhow"], optional = true }
+wasmtime-wasi = { version = "51.0.0", default-features = false, features = ["p1"], optional = true }
+libc = "0.2.191"
+flate2 = "1.1.11"
+chacha20poly1305 = "0.10"
+hkdf = "0.12"
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+lopdf = { version = "0.47", default-features = false }
+
+[features]
+default = ["wasm-backends"]
+# App backends as WebAssembly (spec §3.5): wasmtime is large, so it can be left out.
+wasm-backends = ["dep:wasmtime", "dep:wasmtime-wasi"]

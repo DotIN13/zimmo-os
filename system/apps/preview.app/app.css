@@ -1,0 +1,838 @@
+/* Preview. The window is a sidebar and a pane; the pane is a row of tools, then the pages on a
+   quiet ground. Colours, hairlines and corners are the shell's (frame.css). */
+
+:root {
+	--ground: #e8e8ec;
+	--sheet-shadow: 0 1px 3px #0000001f, 0 6px 20px #0000001a;
+	--float: #ffffffeb;
+}
+:root[data-theme="dark"] {
+	--ground: #161617;
+	--sheet-shadow: 0 1px 3px #00000080, 0 6px 20px #00000066;
+	--float: #2c2c2eeb;
+}
+html,
+body {
+	height: 100%;
+	overflow: hidden;
+}
+body {
+	display: flex;
+	font: 13px/1.35 Inter, system-ui, sans-serif;
+	color: var(--z-ink);
+	background: var(--z-window);
+	-webkit-user-select: none;
+	user-select: none;
+}
+button {
+	font: inherit;
+	color: inherit;
+	background: none;
+	border: 0;
+	padding: 0;
+	cursor: default;
+}
+button:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+	outline: 2px solid var(--z-accent);
+	outline-offset: 1px;
+}
+hr {
+	border: 0;
+	margin: 0;
+}
+
+/* ── the sidebar ── */
+#side {
+	width: 176px;
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	position: relative;
+	/* under the window's buttons, which sit over its top left */
+	padding-top: var(--z-bar);
+	border-right: 1px solid var(--z-hair);
+	min-height: 0;
+}
+body.side-closed #side {
+	display: none;
+}
+#side .tabs {
+	display: flex;
+	gap: 2px;
+	margin: 2px 10px 8px;
+	padding: 2px;
+	border-radius: var(--z-r-button);
+	background: var(--z-fill);
+}
+#side .tabs button {
+	flex: 1;
+	height: 24px;
+	display: grid;
+	place-items: center;
+	border-radius: calc(var(--z-r-button) - 2px);
+	color: var(--z-soft);
+}
+#side .tabs button[aria-selected="true"] {
+	background: var(--z-control);
+	color: var(--z-ink);
+	box-shadow: 0 1px 2px #0000001f;
+}
+#side [role="tabpanel"] {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	position: relative;
+}
+#side [role="tabpanel"][hidden] {
+	display: none;
+}
+#side-pages {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden !important;
+}
+.thumbs {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	padding: 4px 22px 12px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.thumb {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	padding: 6px 6px 4px;
+	border-radius: var(--z-r-inner);
+}
+.thumb .sheet {
+	display: block;
+	width: 100%;
+	background: #fff;
+	box-shadow: 0 0 0 1px #0000001a, 0 2px 6px #00000014;
+	overflow: hidden;
+}
+.thumb canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.thumb .n {
+	font-size: 11px;
+	color: var(--z-soft);
+	padding: 0 6px;
+	border-radius: 8px;
+	font-variant-numeric: tabular-nums;
+}
+.thumb.here .n {
+	color: var(--z-ink);
+	font-weight: 600;
+}
+.thumb[aria-selected="true"] {
+	background: color-mix(in srgb, var(--z-accent) 18%, transparent);
+}
+.thumb[aria-selected="true"] .n {
+	background: var(--z-accent);
+	color: #fff;
+}
+.drop-line {
+	position: absolute;
+	left: 18px;
+	right: 18px;
+	height: 3px;
+	border-radius: 2px;
+	background: var(--z-accent);
+	pointer-events: none;
+}
+#side-pages footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 4px 8px 6px 12px;
+	border-top: 1px solid var(--z-hair);
+	font-size: 11px;
+	color: var(--z-soft);
+}
+#side-outline ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+#side-outline .entry {
+	display: block;
+	width: 100%;
+	text-align: left;
+	padding: 4px 10px;
+	border-radius: var(--z-r-inner);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+#side-outline > ul {
+	padding: 0 6px 10px;
+}
+#side-outline .entry:hover,
+#side-marks .row:hover {
+	background: var(--z-fill);
+}
+#side .empty {
+	margin: 18px 16px;
+	color: var(--z-soft);
+	font-size: 12px;
+}
+#side-marks {
+	padding: 0 6px 10px;
+}
+#side-marks h3 {
+	margin: 10px 8px 2px;
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--z-soft);
+}
+#side-marks .row {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	width: 100%;
+	text-align: left;
+	padding: 4px 8px;
+	border-radius: var(--z-r-inner);
+	flex-wrap: wrap;
+}
+#side-marks .row[aria-pressed="true"] {
+	background: color-mix(in srgb, var(--z-accent) 18%, transparent);
+}
+#side-marks .row .what {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+#side-marks .row .who {
+	flex-basis: 100%;
+	padding-left: 15px;
+	font-size: 11px;
+	color: var(--z-soft);
+}
+#side-marks .row.came {
+	align-items: center;
+	padding: 0 2px 0 0;
+}
+#side-marks .row.came .go {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: 6px;
+	flex: 1;
+	min-width: 0;
+	text-align: left;
+	padding: 4px 8px;
+}
+#side-marks .row.away .go {
+	opacity: 0.45;
+	text-decoration: line-through;
+}
+
+/* ── small pieces: colour dots, icon buttons, words as buttons ── */
+.dot,
+.swatch {
+	width: 9px;
+	height: 9px;
+	flex: none;
+	border-radius: 50%;
+	background: var(--dot);
+	box-shadow: inset 0 0 0 0.5px #00000033;
+	display: inline-block;
+}
+.dot.hollow {
+	background: none;
+	box-shadow: inset 0 0 0 1.5px var(--z-muted);
+}
+button.dot {
+	width: 18px;
+	height: 18px;
+	box-shadow: inset 0 0 0 0.5px #00000033;
+}
+button.dot[aria-pressed="true"] {
+	box-shadow: inset 0 0 0 0.5px #00000033, 0 0 0 2px var(--z-window), 0 0 0 3.5px var(--z-accent);
+}
+/* a button that is only an icon is the kit's (frame.css, z-tool) */
+button.word:hover {
+	background: var(--z-fill);
+	color: var(--z-ink);
+}
+button.word {
+	padding: 3px 8px;
+	border-radius: var(--z-r-inner);
+	color: var(--z-accent);
+	white-space: nowrap;
+}
+
+/* ── the pane ── */
+#pane {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	position: relative;
+}
+/* the file's name, in the room the bar has left between its groups */
+#title {
+	min-width: 0;
+	padding: 0 6px;
+	text-align: center;
+	font-weight: 600;
+	color: var(--z-soft);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+body:not(.side-closed) #title {
+	left: 8px;
+}
+/* the window's top row (frame.css, z-bar); with the sidebar away it starts under the window's buttons */
+#bar {
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+body.side-closed #bar {
+	padding-left: var(--z-lights-room);
+}
+#bar hr,
+#options hr,
+.float hr {
+	width: 1px;
+	height: 16px;
+	background: var(--z-hair);
+	margin: 0 5px;
+	flex: none;
+}
+#bar .grow,
+.grow {
+	flex: 1;
+}
+#bar .zoom {
+	min-width: 44px;
+	text-align: center;
+	padding: 4px 4px;
+	border-radius: var(--z-r-inner);
+	font-variant-numeric: tabular-nums;
+	color: var(--z-soft);
+}
+#bar .zoom:hover {
+	background: var(--z-fill);
+}
+#bar .where {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	color: var(--z-soft);
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+#bar .where input {
+	width: 40px;
+	height: 22px;
+	text-align: center;
+	font: inherit;
+	color: var(--z-ink);
+	background: var(--z-fill);
+	border: 0;
+	border-radius: var(--z-r-inner);
+}
+/* what a tool draws with, and the find bar: they lie over the top of the pages, so the pages do
+   not jump when one comes or goes */
+#options,
+#findbar {
+	position: absolute;
+	z-index: 15;
+	top: calc(var(--z-bar) + 4px);
+	left: 50%;
+	translate: -50% 0;
+	max-width: calc(100% - 24px);
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 8px 5px 12px;
+	color: var(--z-soft);
+	white-space: nowrap;
+	background: var(--float);
+	-webkit-backdrop-filter: blur(20px) saturate(1.6);
+	backdrop-filter: blur(20px) saturate(1.6);
+	border-radius: var(--z-r-capsule);
+	box-shadow: 0 0 0 0.5px #0000001f, 0 8px 28px #00000029;
+}
+#options .hint {
+	margin-left: 10px;
+}
+#options .name {
+	margin-right: 4px;
+	color: var(--z-ink);
+	font-weight: 600;
+}
+#options[hidden],
+#findbar[hidden] {
+	display: none;
+}
+.weight {
+	width: 26px;
+	height: 22px;
+	display: inline-grid;
+	place-items: center;
+	border-radius: var(--z-r-inner);
+}
+.weight i {
+	display: block;
+	width: 16px;
+	border-radius: 2px;
+	background: currentColor;
+}
+.weight[aria-pressed="true"],
+.size[aria-pressed="true"] {
+	background: color-mix(in srgb, var(--z-accent) 16%, transparent);
+	color: var(--z-accent);
+}
+.size {
+	width: 24px;
+	height: 22px;
+	border-radius: var(--z-r-inner);
+	font-weight: 600;
+}
+#findbar {
+	gap: 4px;
+	left: auto;
+	right: 14px;
+	translate: none;
+}
+#findbar input {
+	width: 220px;
+	min-width: 60px;
+	height: 24px;
+	padding: 0 8px;
+	font: inherit;
+	color: var(--z-ink);
+	background: var(--z-fill);
+	border: 0;
+	border-radius: var(--z-r-inner);
+	-webkit-user-select: text;
+	user-select: text;
+}
+#findbar .count {
+	color: var(--z-soft);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	padding: 0 4px;
+}
+
+/* ── the pages ── */
+#pages {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	/* one finger scrolls; two are this page's to zoom with (view.ts) */
+	touch-action: pan-x pan-y;
+	background: var(--ground);
+	border-top: 1px solid var(--z-hair);
+	outline: none;
+	position: relative;
+}
+#stack {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	padding: 18px;
+	width: max-content;
+	min-width: 100%;
+}
+.page {
+	position: relative;
+	flex: none;
+	background: #fff;
+	box-shadow: var(--sheet-shadow);
+	color-scheme: only light;
+	overflow: hidden;
+	/* its layers are ordered among themselves: the drawing, the words, links and fields, marks, what is selected */
+	isolation: isolate;
+}
+.page svg.marks.under {
+	z-index: 1;
+	mix-blend-mode: multiply;
+}
+.page .links {
+	z-index: 3;
+}
+.page svg.marks.top {
+	z-index: 4;
+}
+.page .over {
+	z-index: 5;
+}
+.page .paper {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+.page .links,
+.page .over,
+.page svg.marks {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+.page svg.marks {
+	overflow: hidden;
+}
+.page .links > * {
+	position: absolute;
+	pointer-events: auto;
+}
+.page .link {
+	border-radius: 2px;
+}
+.page .link:hover {
+	background: color-mix(in srgb, var(--z-accent) 14%, transparent);
+}
+body:not([data-tool="read"]) .page .links > *,
+body:not([data-tool="read"]) .page .sel {
+	pointer-events: none;
+}
+body[data-tool="pen"] .page,
+body[data-tool="marker"] .page,
+body[data-tool="rect"] .page,
+body[data-tool="ellipse"] .page,
+body[data-tool="line"] .page,
+body[data-tool="arrow"] .page,
+body[data-tool="note"] .page,
+body[data-tool="sign"] .page {
+	cursor: crosshair;
+	touch-action: none;
+}
+body[data-tool="pen"] .textLayer,
+body[data-tool="marker"] .textLayer,
+body[data-tool="rect"] .textLayer,
+body[data-tool="ellipse"] .textLayer,
+body[data-tool="line"] .textLayer,
+body[data-tool="arrow"] .textLayer,
+body[data-tool="note"] .textLayer,
+body[data-tool="sign"] .textLayer,
+body[data-tool="text"] .textLayer {
+	pointer-events: none;
+}
+body[data-tool="text"] .page {
+	cursor: text;
+}
+
+/* form fields of the PDF, as fields of this page */
+.field {
+	box-sizing: border-box;
+	margin: 0;
+	border: 1px solid #0a84ff55;
+	border-radius: 2px;
+	background: #e9f2ffcc;
+	color: #1d1d1f;
+	font: 400 calc(var(--total-scale-factor) * 10px) / 1.2 Helvetica, Arial, sans-serif;
+	padding: 0 calc(var(--total-scale-factor) * 2px);
+	resize: none;
+	-webkit-user-select: text;
+	user-select: text;
+}
+.field:focus {
+	outline: 2px solid #0a84ff;
+	background: #fff;
+}
+.field.tick {
+	padding: 0;
+	accent-color: #0a84ff;
+}
+textarea.field {
+	padding-top: calc(var(--total-scale-factor) * 2px);
+}
+
+/* the text laid over a sheet, to select and to find in (after the engine's own styles) */
+.textLayer {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	overflow: clip;
+	line-height: 1;
+	text-align: initial;
+	letter-spacing: normal;
+	word-spacing: normal;
+	text-size-adjust: none;
+	-webkit-text-size-adjust: none;
+	forced-color-adjust: none;
+	transform-origin: 0 0;
+	-webkit-user-select: text;
+	user-select: text;
+	--min-font-size: 1;
+	--text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+	--min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.textLayer :is(span, br) {
+	color: transparent;
+	position: absolute;
+	white-space: pre;
+	cursor: text;
+	transform-origin: 0% 0%;
+	-webkit-user-select: text;
+	user-select: text;
+}
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+	z-index: 1;
+	--font-height: 0;
+	font-size: calc(var(--text-scale-factor) * var(--font-height));
+	--scale-x: 1;
+	--rotate: 0deg;
+	transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.textLayer .markedContent {
+	display: contents;
+}
+.textLayer span[role="img"] {
+	-webkit-user-select: none;
+	user-select: none;
+	cursor: default;
+}
+.textLayer ::selection {
+	background: color-mix(in srgb, #0a84ff 35%, transparent);
+	color: transparent;
+}
+.textLayer br::selection {
+	background: transparent;
+}
+.textLayer .endOfContent {
+	display: block;
+	position: absolute;
+	inset: 100% 0 0;
+	z-index: 0;
+	cursor: default;
+	-webkit-user-select: none;
+	user-select: none;
+}
+.textLayer.selecting .endOfContent {
+	top: 0;
+}
+::highlight(found) {
+	background-color: #ffd60a99;
+	color: transparent;
+}
+::highlight(found-now) {
+	background-color: #ff9500cc;
+	color: transparent;
+}
+
+/* the mark that is selected: a box with grips; what is typed on a page */
+.sel {
+	position: absolute;
+	border: 1.5px solid var(--z-accent);
+	border-radius: 3px;
+	pointer-events: auto;
+	box-sizing: border-box;
+}
+.sel.moves {
+	cursor: move;
+}
+.sel.highlight,
+.sel.underline,
+.sel.strike {
+	border-style: dashed;
+	border-width: 1px;
+}
+.sel .grip {
+	position: absolute;
+	width: 9px;
+	height: 9px;
+	margin: -4.5px 0 0 -4.5px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 0 0 1.5px var(--z-accent), 0 1px 3px #0000004d;
+	cursor: crosshair;
+}
+.typing {
+	position: absolute;
+	box-sizing: border-box;
+	margin: 0;
+	border: 0;
+	outline: 1.5px solid var(--z-accent);
+	border-radius: 2px;
+	background: #ffffffd9;
+	font-family: Helvetica, Arial, sans-serif;
+	resize: none;
+	overflow: hidden;
+	pointer-events: auto;
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+/* ── things that float over the pane ── */
+.float,
+.comment {
+	position: absolute;
+	z-index: 20;
+	background: var(--float);
+	-webkit-backdrop-filter: blur(20px) saturate(1.6);
+	backdrop-filter: blur(20px) saturate(1.6);
+	border-radius: var(--z-r-capsule);
+	box-shadow: 0 0 0 0.5px #0000001f, 0 8px 28px #00000029;
+}
+.float {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 5px 8px;
+}
+.float[hidden] {
+	display: none;
+}
+.float .url {
+	padding: 0 4px;
+	color: var(--z-soft);
+	-webkit-user-select: text;
+	user-select: text;
+}
+#blank {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-content: center;
+	gap: 6px;
+	text-align: center;
+	color: var(--z-soft);
+	padding: 24px;
+}
+#blank[hidden] {
+	display: none;
+}
+#blank strong {
+	color: var(--z-ink);
+	font-size: 15px;
+}
+.comment {
+	width: 230px;
+	padding: 8px;
+	border-radius: var(--z-r);
+}
+.comment .who {
+	font-size: 11px;
+	color: var(--z-soft);
+	margin: 0 2px 4px;
+}
+.comment textarea {
+	display: block;
+	width: 100%;
+	border: 0;
+	background: var(--z-fill);
+	border-radius: var(--z-r-inner);
+	padding: 6px 8px;
+	font: inherit;
+	color: var(--z-ink);
+	resize: vertical;
+	-webkit-user-select: text;
+	user-select: text;
+}
+#pops {
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+	z-index: 50;
+}
+#pops > * {
+	pointer-events: auto;
+}
+/* a menu is the kit's (frame.css, z-menu and z-item); here it is placed against the window */
+.menu {
+	position: fixed;
+}
+.menu button.danger:not(:hover):not(:focus-visible) {
+	color: var(--z-red);
+}
+.menu .mark {
+	width: 16px;
+	display: grid;
+	place-items: center;
+}
+.menu .label {
+	flex: 1;
+}
+.menu .hint {
+	opacity: 0.55;
+	font-variant-numeric: tabular-nums;
+}
+/* a question over the window is the kit's (frame.css: z-veil, z-card, z-choices, z-button, z-field);
+   here its parts are a column, and it lies over the whole window */
+.ask {
+	position: fixed;
+}
+.ask .sheet {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.ask.wide .sheet {
+	width: min(94%, 470px);
+}
+.ask .sheet strong {
+	font-size: 14px;
+}
+.ask p {
+	margin: 0;
+}
+.ask .row {
+	margin-top: 6px;
+}
+.pad {
+	width: 100%;
+	aspect-ratio: 420 / 150;
+	background: #fff;
+	border-radius: var(--z-r-inner);
+	box-shadow: inset 0 0 0 1px var(--z-hair);
+	touch-action: none;
+	cursor: crosshair;
+}
+.pad .rule {
+	stroke: #00000026;
+	stroke-width: 1;
+}
+.pad .stroke {
+	fill: none;
+	stroke: #1d1d1f;
+	stroke-width: 2.2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* a narrow window: the sidebar lies over the pages */
+@media (max-width: 560px) {
+	#side {
+		position: absolute;
+		z-index: 30;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		box-shadow: 0 0 40px #00000040;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.float:not([hidden]),
+	.menu,
+	.comment {
+		animation: rise 0.16s var(--z-spring) both;
+	}
+}
+@keyframes rise {
+	from {
+		opacity: 0;
+		transform: translateY(4px) scale(0.98);
+	}
+}
+/*$vite$:1*/

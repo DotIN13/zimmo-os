@@ -1,0 +1,51 @@
+{
+  "id": "zimmo.sticker",
+  "name": "Sticker",
+  "icon": "icon-sticker",
+  "opens": [
+    {
+      "mime": "application/vnd.zimmo.sticker+json",
+      "ext": ".sticker",
+      "role": "edit"
+    }
+  ],
+  "creates": {
+    "ext": ".sticker",
+    "state": {
+      "text": "",
+      "color": "yellow",
+      "font": "hand",
+      "size": 24
+    }
+  },
+  "schema": "schema.json",
+  "actions": "actions.json",
+  "entry": "index.html",
+  "file": {
+    "codec": "json"
+  },
+  "window": {
+    "widget": true,
+    "slot": "desktop",
+    "w": 200,
+    "h": 200
+  },
+  "slots": [
+    "desktop"
+  ],
+  "capabilities": [],
+  "runsOn": {
+    "browser": true,
+    "backend": "none",
+    "devices": [
+      "desktop",
+      "tablet",
+      "phone"
+    ],
+    "input": [
+      "pointer",
+      "touch",
+      "keyboard"
+    ]
+  }
+}

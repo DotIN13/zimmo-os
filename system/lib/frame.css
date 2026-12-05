@@ -1,0 +1,618 @@
+/* What every app's page starts from: the fonts, the tokens (colours, corners, sizes), and the kit,
+   the pieces the built-in apps are made of. An app an agent makes links this file too and looks
+   like one of them; everything but the tokens is in a cascade layer (zimmo), so a rule the page
+   writes itself always wins. Agents learn it from the skill ui-kit (system/plugin/skills/ui-kit/SKILL.md). */
+
+@font-face {
+	font-family: "Inter";
+	src: url("inter.woff2") format("woff2");
+	font-weight: 100 900;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Caveat";
+	src: url("caveat.woff2") format("woff2");
+	font-weight: 400 700;
+	font-display: swap;
+}
+
+:root {
+	--z-ink: #1d1d1f;
+	--z-muted: #8e8e93;
+	--z-soft: #6e6e73;
+	--z-window: #fbfbfd;
+	--z-sidebar: #f1f0f3e6;
+	--z-control: #ffffffb3;
+	--z-hair: #00000014;
+	--z-fill: #00000008;
+	--z-accent: #007aff;
+	--z-orange: #ff9500;
+	--z-red: #ff3b30;
+	--z-green: #34c759;
+	/* corners: the shell hands these over with the person's look; the fallbacks are its defaults */
+	--z-r: 19px;
+	--z-r-button: 8px;
+	--z-r-capsule: 14px;
+	/* small things inside the page (a field, a row, a small button): half the window's corner */
+	--z-r-inner: max(4px, calc(var(--z-r) / 2));
+	/* a menu or a small card that floats: rounder than its rows, less round than the window */
+	--z-r-menu: clamp(6px, calc(var(--z-r) * 0.65), 14px);
+	/* The top of a window is yours: there is no title bar over your page. Put your bar there, beside
+	   the window's buttons, and mark what the window is dragged by with `data-z-drag` (class z-bar
+	   below does both jobs' styling); the buttons and fields in it are pressed as usual.
+	   A page that marks nothing is dragged by a plain strip, its top 40 px less the last 130 px, where
+	   a control of the page cannot be pressed: such a page starts below --z-strip. */
+	--z-strip: 40px;
+	/* how far down the centre line of the window's buttons is: centre your top controls on it */
+	--z-lights: calc(20px + var(--z-r) / 4);
+	/* how tall a bar along the top is, so that what is centred in it is on that line */
+	--z-bar: calc(2 * var(--z-lights));
+	/* how much of the top left the window's buttons take: a bar that starts at the window's left
+	   edge keeps this much clear (the shell hands over less where there are no window buttons) */
+	--z-lights-room: calc(84px + var(--z-r) / 4);
+	/* the glass a group of controls sits on, over whatever the page shows under its bar */
+	/* what the kit's pieces are made of: a field's ground, a floating menu or card and its edge,
+	   and what is raised above the page (the chosen one of a few, a box of lines) */
+	--z-field: #0000000d;
+	--z-pop: var(--z-window);
+	--z-pop-edge: 0 0 0 0.5px #00000029, 0 12px 34px #0000002b, 0 2px 8px #00000012;
+	--z-raised: #ffffff;
+	--z-glass: #ffffffc7;
+	--z-glass-edge: 0 0 0 0.5px #00000014, 0 1px 2px #1b2a4a12, 0 8px 18px -10px #1b2a4a3d, inset 0 1px 0 #ffffff;
+	--z-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.9%, 1);
+	--z-pop: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+	color-scheme: light;
+}
+:root[data-theme="dark"] {
+	--z-ink: #f5f5f7;
+	--z-muted: #a1a1a6;
+	--z-soft: #c7c7cc;
+	--z-window: #1e1e1e;
+	--z-sidebar: #262626e6;
+	--z-control: #3a3a3cb3;
+	--z-hair: #ffffff1f;
+	--z-fill: #ffffff0d;
+	--z-field: #ffffff14;
+	--z-pop: #2c2c2e;
+	--z-pop-edge: 0 0 0 0.5px #ffffff2e, 0 12px 34px #00000080;
+	--z-raised: #ffffff1f;
+	--z-glass: #3c3c3fc7;
+	--z-glass-edge: 0 0 0 0.5px #000000a6, 0 8px 18px -10px #000000b3, inset 0 1px 0 #ffffff24;
+	color-scheme: dark;
+}
+
+/* Everything from here on is in the layer: the start of a page, the bar, the kit. */
+@layer zimmo {
+	* {
+		box-sizing: border-box;
+	}
+	html,
+	body {
+		margin: 0;
+		height: 100%;
+	}
+	body {
+		font: 400 14px/1.3 "Inter", -apple-system, system-ui, sans-serif;
+		color: var(--z-ink);
+		background: var(--z-window);
+		-webkit-font-smoothing: antialiased;
+		overflow: hidden;
+	}
+	button {
+		font: inherit;
+		color: inherit;
+		border: 0;
+		background: none;
+		padding: 0;
+		cursor: pointer; /* a hand on what can be pressed */
+	}
+	button:disabled {
+		cursor: default;
+	}
+	a,
+	select,
+	[role="button"],
+	[role="checkbox"],
+	[role="switch"],
+	[role="tab"] {
+		cursor: pointer;
+	}
+	button:focus-visible,
+	[tabindex]:focus-visible,
+	input:focus-visible,
+	textarea:focus-visible {
+		outline: 2px solid color-mix(in srgb, var(--z-accent) 60%, transparent);
+		outline-offset: 2px;
+	}
+
+	/* The bar along a window's top, as on macOS 27: no strip above it, no line under it. It sits on
+	   the same line as the window's buttons, its controls in groups on glass, and the page may run
+	   under it. The bar is what the window is dragged by (give it `data-z-drag`); z-lead is a bar that
+	   starts at the window's left edge, under the window's buttons; z-float lays it over the page. */
+	.z-bar {
+		position: relative;
+		z-index: 5;
+		flex: none;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		height: var(--z-bar);
+		/* (at its right end it keeps clear of what the shell shows there: the faces of who is in a shared file) */
+		padding: 0 calc(var(--z-lights) - 16px + var(--z-here-room, 0px)) 0 12px;
+		min-width: 0;
+	}
+	.z-bar.z-lead {
+		padding-left: var(--z-lights-room);
+	}
+	.z-bar.z-float {
+		position: absolute;
+		inset: 0 0 auto 0;
+	}
+	/* what scrolls under a floating bar fades out behind it, so the controls stay readable */
+	.z-bar.z-fade::before {
+		content: "";
+		position: absolute;
+		inset: 0 0 -10px 0;
+		z-index: -1;
+		background: linear-gradient(var(--z-window) 45%, color-mix(in srgb, var(--z-window) 0%, transparent));
+		pointer-events: none;
+	}
+	.z-bar .z-gap {
+		flex: 1;
+		min-width: 0;
+	}
+	/* a group of controls on one piece of glass */
+	.z-group {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		gap: 1px;
+		height: 32px;
+		padding: 0 3px;
+		border-radius: var(--z-r-capsule);
+		background: var(--z-glass);
+		box-shadow: var(--z-glass-edge);
+		backdrop-filter: blur(18px) saturate(1.6);
+		-webkit-backdrop-filter: blur(18px) saturate(1.6);
+	}
+	/* a part of the page the window is dragged by that shows nothing: the top of a sidebar */
+	.z-grab {
+		position: absolute;
+		inset: 0 0 auto 0;
+		height: var(--z-bar);
+	}
+
+	/* A sidebar floats inside its window: inset from the edges, its corners following the window's,
+	   a slab of glass with light on its upper edge. The window's buttons sit over its top left. */
+	.z-sidebar {
+		/* inset by a gap, with the window's corner less that gap, so the two curves run side by side */
+		--gap: clamp(4px, calc(var(--z-r) / 3), 8px);
+		margin: var(--gap) 0 var(--gap) var(--gap);
+		border-radius: max(5px, calc(var(--z-r) - var(--gap)));
+		background: linear-gradient(180deg, #f7f6f9f2, #edecf0f2);
+		box-shadow: 0 0 0 0.5px #00000012, 0 1px 3px #1b2a4a14, 0 14px 30px -14px #1b2a4a38, inset 0 1px 0 #fff, inset 0 0 0 1px #ffffff80;
+	}
+	:root[data-theme="dark"] .z-sidebar {
+		background: linear-gradient(180deg, #303032f2, #28282af2);
+		box-shadow: 0 0 0 0.5px #000000, 0 14px 30px -14px #000000b3, inset 0 1px 0 #ffffff26;
+	}
+
+	.z-avatar {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		border-radius: 50%;
+		color: #fff;
+		font-weight: 600;
+		line-height: 1;
+	}
+
+	/* an agent's change is shown with its name, never by colour alone (U5) */
+	@keyframes z-flash {
+		from {
+			background: color-mix(in srgb, var(--z-orange) 22%, transparent);
+		}
+		to {
+			background: transparent;
+		}
+	}
+	.z-flash {
+		animation: z-flash 1.6s ease-out;
+		border-radius: 8px;
+	}
+	.z-tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		margin-left: 8px;
+		padding: 1px 7px 1px 2px;
+		border-radius: 99px;
+		background: color-mix(in srgb, var(--z-orange) 16%, var(--z-window));
+		font-size: 11px;
+		font-weight: 500;
+		color: var(--z-soft);
+		vertical-align: middle;
+	}
+	/* less motion, as the person set it in Settings */
+	:root[data-still] * {
+		animation: none !important;
+		transition: none !important;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		* {
+			animation: none !important;
+			transition: none !important;
+		}
+	}
+}
+
+/* ── The kit: the pieces every built-in app is made of ───────────────────────
+   Buttons, fields, menus, a segmented control, a switch, a dialog, a line of words at the foot.
+   Each is one class that starts with z-. They live in a cascade layer (zimmo), beneath whatever a
+   page writes itself: any rule of your own replaces the kit's, whatever its specificity, so a
+   piece is restyled by writing the property you want and nothing more (`.z-button { height: 34px }`).
+   The colours, corners and sizes are the tokens above (--z-…): set one on :root, or on one part of
+   the page, and every piece inside follows. To leave the kit out, do not use its classes; to leave
+   everything out, do not link this file. */
+@layer zimmo {
+	/* a button that is only an icon: in a bar, a panel's head, a row */
+	.z-tool {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 3px;
+		width: 28px;
+		height: 28px;
+		border-radius: var(--z-r-button);
+		color: var(--z-soft);
+		transition: background 0.15s, color 0.15s;
+	}
+	/* (with words beside its icon, or instead of it) */
+	.z-tool.z-wide {
+		width: auto;
+		min-width: 0;
+		padding: 0 8px;
+		font-size: 13px;
+		font-weight: 500;
+		color: var(--z-ink);
+	}
+	.z-tool:hover:not(:disabled) {
+		background: var(--z-fill);
+		color: var(--z-ink);
+	}
+	.z-tool[aria-pressed="true"],
+	.z-tool[aria-expanded="true"],
+	.z-tool[aria-selected="true"] {
+		background: color-mix(in srgb, var(--z-accent) 14%, transparent);
+		color: var(--z-accent);
+	}
+	.z-tool:disabled {
+		opacity: 0.32;
+	}
+	/* in a group on glass it takes the group's roundness, a little less */
+	.z-group .z-tool {
+		height: 26px;
+		border-radius: max(4px, calc(var(--z-r-capsule) - 3px));
+	}
+	.z-group .z-tool.z-wide {
+		width: auto;
+	}
+	/* a hairline between two runs of tools, and the room that pushes what follows to the far end */
+	.z-sep {
+		flex: none;
+		width: 1px;
+		height: 16px;
+		margin: 0 5px;
+		background: var(--z-hair);
+	}
+	.z-gap {
+		flex: 1;
+		min-width: 0;
+	}
+
+	/* a button with words */
+	.z-button {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 5px;
+		height: 28px;
+		padding: 0 12px;
+		border-radius: var(--z-r-button);
+		background: var(--z-field);
+		color: var(--z-ink);
+		font-size: 13px;
+		font-weight: 500;
+		white-space: nowrap;
+		transition: background 0.15s;
+	}
+	.z-button:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--z-ink) 11%, transparent);
+	}
+	.z-button:disabled {
+		opacity: 0.4;
+	}
+	/* the one to press: the accent */
+	.z-button.z-primary {
+		background: var(--z-accent);
+		color: #fff;
+	}
+	.z-button.z-primary:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--z-accent) 88%, #000);
+	}
+	/* the one that destroys */
+	.z-button.z-danger {
+		background: var(--z-red);
+		color: #fff;
+	}
+	.z-button.z-danger:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--z-red) 88%, #000);
+	}
+	.z-button.z-small {
+		height: 22px;
+		padding: 0 9px;
+		font-size: 11.5px;
+		border-radius: max(4px, calc(var(--z-r-button) - 2px));
+	}
+
+	/* a field to type in or choose from: put the class on the input, select or textarea itself,
+	   or on a label around an input (then an icon or a count can sit inside the field) */
+	.z-field {
+		height: 28px;
+		padding: 0 9px;
+		border: 0;
+		border-radius: var(--z-r-button);
+		outline: 0;
+		background: var(--z-field);
+		color: var(--z-ink);
+		font: inherit;
+		font-size: 13px;
+		user-select: text;
+	}
+	textarea.z-field {
+		height: auto;
+		padding: 7px 9px;
+		line-height: 1.4;
+		resize: vertical;
+	}
+	label.z-field {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-width: 0;
+		cursor: text;
+	}
+	label.z-field :is(input, select) {
+		flex: 1;
+		min-width: 0;
+		border: 0;
+		outline: 0;
+		padding: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+	}
+	.z-field:focus,
+	.z-field:focus-visible,
+	label.z-field:focus-within {
+		outline: 0;
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--z-accent) 55%, transparent);
+	}
+	.z-field::placeholder,
+	label.z-field input::placeholder {
+		color: var(--z-muted);
+	}
+
+	/* one of a few, side by side: buttons in a row, the chosen one raised (aria-pressed or aria-selected) */
+	.z-seg {
+		flex: none;
+		display: inline-flex;
+		gap: 1px;
+		padding: 2px;
+		border-radius: calc(var(--z-r-button) + 2px);
+		background: var(--z-field);
+	}
+	.z-seg > button {
+		height: 26px;
+		padding: 0 11px;
+		border-radius: var(--z-r-button);
+		font-size: 12.5px;
+		color: var(--z-soft);
+		white-space: nowrap;
+	}
+	.z-seg > button:is([aria-pressed="true"], [aria-selected="true"]) {
+		background: var(--z-raised);
+		color: var(--z-ink);
+		font-weight: 500;
+		box-shadow: 0 0 0 0.5px #00000014, 0 1px 2px #00000014;
+	}
+
+	/* on or off: a button with role="switch" and aria-checked */
+	.z-switch {
+		flex: none;
+		position: relative;
+		width: 38px;
+		height: 22px;
+		border-radius: 99px;
+		background: color-mix(in srgb, var(--z-ink) 18%, transparent);
+		transition: background 0.2s;
+	}
+	.z-switch::after {
+		content: "";
+		position: absolute;
+		left: 2px;
+		top: 2px;
+		width: 18px;
+		height: 18px;
+		border-radius: 50%;
+		background: #fff;
+		box-shadow: 0 1px 3px #00000040;
+		transition: transform 0.2s var(--z-spring);
+	}
+	.z-switch[aria-checked="true"] {
+		background: var(--z-green);
+	}
+	.z-switch[aria-checked="true"]::after {
+		transform: translateX(16px);
+	}
+
+	/* a menu: a floating list of things to do. Place it yourself (position, left, top). */
+	.z-menu {
+		position: absolute;
+		z-index: 30;
+		min-width: 200px;
+		max-width: calc(100% - 12px);
+		max-height: calc(100% - 12px);
+		padding: 5px;
+		overflow: auto;
+		border-radius: var(--z-r-menu);
+		background: var(--z-pop);
+		box-shadow: var(--z-pop-edge);
+		outline: 0;
+		animation: z-pop 0.16s ease-out;
+	}
+	.z-heading {
+		padding: 4px 9px 2px;
+		font-size: 11px;
+		font-weight: 600;
+		color: var(--z-muted);
+	}
+	/* one thing to do: a button, or anything with role="menuitem" */
+	.z-item {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: 100%;
+		padding: 5px 9px;
+		/* the menu's corner less its padding, so the two curves run side by side */
+		border-radius: max(4px, calc(var(--z-r-menu) - 5px));
+		font-size: 13px;
+		text-align: left;
+		white-space: nowrap;
+	}
+	.z-item:hover:not(:disabled, [aria-disabled="true"]),
+	.z-item:focus-visible {
+		background: var(--z-accent);
+		color: #fff;
+		outline: 0;
+	}
+	.z-item:is(:disabled, [aria-disabled="true"]) {
+		opacity: 0.4;
+		cursor: default;
+	}
+	/* its keys, at the far end */
+	.z-item kbd {
+		margin-left: auto;
+		padding-left: 22px;
+		font: inherit;
+		font-size: 12px;
+		opacity: 0.55;
+	}
+	.z-menu hr {
+		height: 1px;
+		margin: 4px 8px;
+		border: 0;
+		background: var(--z-hair);
+	}
+
+	/* a question over the page: a veil, and a card on it with the words and the choices */
+	.z-veil {
+		position: absolute;
+		inset: 0;
+		z-index: 40;
+		display: grid;
+		place-items: center;
+		padding: 20px;
+		background: #00000026;
+	}
+	.z-card {
+		width: min(320px, 100%);
+		padding: 18px 18px 14px;
+		border-radius: var(--z-r);
+		background: var(--z-pop);
+		box-shadow: var(--z-pop-edge);
+		animation: z-pop 0.16s ease-out;
+	}
+	.z-card h2 {
+		margin: 0 0 6px;
+		font-size: 14px;
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+	.z-card p {
+		margin: 0 0 16px;
+		color: var(--z-soft);
+		font-size: 13px;
+	}
+	/* the choices, the one to press last */
+	.z-choices {
+		display: flex;
+		justify-content: flex-end;
+		gap: 8px;
+	}
+
+	/* a box of lines: settings, a form, facts in rows */
+	.z-box {
+		border-radius: min(var(--z-r), 16px);
+		background: var(--z-raised);
+		box-shadow: 0 0 0 1px var(--z-hair);
+	}
+	.z-line {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-height: 44px;
+		padding: 8px 14px;
+	}
+	.z-line + .z-line {
+		border-top: 1px solid var(--z-hair);
+	}
+
+	/* a line to the person at the foot of the window, there for a moment: add z-on to show it */
+	.z-toast {
+		position: absolute;
+		left: 50%;
+		bottom: 38px;
+		z-index: 50;
+		max-width: min(420px, calc(100% - 24px));
+		padding: 7px 14px;
+		border-radius: 99px;
+		background: color-mix(in srgb, var(--z-ink) 88%, transparent);
+		color: var(--z-window);
+		font-size: 13px;
+		text-align: center;
+		pointer-events: none;
+		opacity: 0;
+		transform: translate(-50%, 6px);
+		transition: opacity 0.2s, transform 0.2s;
+	}
+	.z-toast.z-on {
+		opacity: 1;
+		transform: translate(-50%, 0);
+	}
+
+	/* the row at a window's foot: a count, a state, a small button */
+	.z-status {
+		flex: none;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		height: 28px;
+		padding: 0 14px;
+		border-top: 1px solid var(--z-hair);
+		font-size: 11.5px;
+		color: var(--z-muted);
+		white-space: nowrap;
+		overflow: hidden;
+	}
+
+	@keyframes z-pop {
+		from {
+			opacity: 0;
+			transform: translateY(-3px);
+		}
+	}
+}

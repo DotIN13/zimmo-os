@@ -1,0 +1,224 @@
+{
+  "set_source": {
+    "description": "Replace the page's whole HTML source.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source"
+      ]
+    },
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/source",
+        "value": {
+          "$input": "source"
+        }
+      }
+    ]
+  },
+  "splice": {
+    "description": "Change one passage of the source by place: at offset `at` (counted in characters from the start, as a JavaScript string counts them), take out `del` characters (0 when left out) and put in `ins` (nothing when left out). An `at` past the end adds at the end. It merges with what the person is typing elsewhere in the source, and works on a closed window too (app_call).",
+    "input": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "del": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ins": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "at"
+      ]
+    },
+    "ops": [
+      {
+        "op": "text",
+        "path": "/source",
+        "at": {
+          "$input": "at"
+        },
+        "del": {
+          "$input": "del",
+          "default": 0
+        },
+        "ins": {
+          "$input": "ins",
+          "default": ""
+        }
+      }
+    ]
+  },
+  "insert": {
+    "description": "Put `text` into the source at offset `at` (characters from the start); an `at` past the end adds it at the end. Works on a closed window too.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "text"
+      ]
+    },
+    "ops": [
+      {
+        "op": "text",
+        "path": "/source",
+        "at": {
+          "$input": "at"
+        },
+        "del": 0,
+        "ins": {
+          "$input": "text"
+        }
+      }
+    ]
+  },
+  "replace": {
+    "description": "Find the passage `old` in the source and put `new` in its place. `old` must be there exactly once unless `all` is true; when it is missing, or there several times, nothing changes and the answer says which. Returns how many were replaced. The window's page finds the passage, so a screen must have the window open (on a closed file use file_replace).",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "old": {
+          "type": "string"
+        },
+        "new": {
+          "type": "string"
+        },
+        "all": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "old",
+        "new"
+      ]
+    }
+  },
+  "click": {
+    "description": "Click something on the page: give a CSS `selector`, or the `text` of a button or link.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "selector": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "fill": {
+    "description": "Type `value` into a field: give a CSS `selector`, or the field's `label`.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "selector": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ]
+    }
+  },
+  "select": {
+    "description": "Choose `value` in a drop-down: give a CSS `selector`, or its `label`.",
+    "page": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "selector": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ]
+    }
+  },
+  "snapshot": {
+    "description": "The page as it is now: its visible text, form values and a tree of roles and names.",
+    "page": true,
+    "reads": true,
+    "input": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  "console": {
+    "description": "What the page has logged since it was last drawn: up to the last 100 entries, each { level: log | info | warn | error, text, line (the line of the source, where known), times (when the same entry came more than once) }, and whether the window's network switch is on. Errors of the page's scripts and requests that failed are entries too.",
+    "page": true,
+    "reads": true,
+    "input": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  "scroll_to": {
+    "description": "Scroll the page to a place: a CSS `selector`, the `anchor` (an element's id, or a named link) or a `y` (and `x`) in px. Returns where the page then is and its whole height.",
+    "page": true,
+    "reads": true,
+    "input": {
+      "type": "object",
+      "properties": {
+        "selector": {
+          "type": "string"
+        },
+        "anchor": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "reload": {
+    "description": "Draw the page again from its source in a fresh frame: its scripts start over and the console is cleared.",
+    "page": true,
+    "reads": true,
+    "input": {
+      "type": "object",
+      "properties": {}
+    }
+  }
+}

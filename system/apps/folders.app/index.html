@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Folders</title>
+		<link rel="stylesheet" href="@lib/frame.css"  />
+		<script type="module" crossorigin src="./app.js"></script>
+		<link rel="stylesheet" crossorigin href="./app.css">
+	</head>
+	<body>
+		<nav id="side" class="z-sidebar" aria-label="Places"></nav>
+		<div id="pane">
+			<!-- The tools are the window's top row, beside its buttons; the window is dragged by this bar. -->
+			<header id="bar" class="z-bar" data-z-drag role="toolbar" aria-label="Folder"></header>
+			<div id="scope" hidden></div>
+			<main id="files" tabindex="0" role="grid" aria-multiselectable="true"></main>
+			<!-- where this folder is, and what is in it, share the row at the foot -->
+			<footer id="foot">
+				<div id="path" role="navigation" aria-label="Path"></div>
+				<div id="status" role="status" aria-live="polite"></div>
+			</footer>
+		</div>
+		<aside id="info" aria-label="Info" hidden></aside>
+		<div id="look" hidden></div>
+		<input id="picker" type="file" multiple hidden />
+		<div id="say" class="z-toast" role="status" aria-live="polite"></div>
+		<div id="pops"></div>
+		<script src="@lib/zimmo.js" ></script>
+		<script src="@lib/regions.js" ></script>
+	</body>
+</html>

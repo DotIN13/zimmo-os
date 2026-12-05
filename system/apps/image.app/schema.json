@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "required": ["blob"],
+  "x-merge": "last",
+  "properties": { "blob": { "type": "string" }, "size": { "type": "integer" }, "type": { "type": "string" } }
+}

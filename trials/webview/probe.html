@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- What the ZimmoOS shell relies on, asked of whatever web view loads this page. The answers are
+     left in window.RESULT as { name: true | false | "words" }. -->
+<meta charset="utf-8" />
+<style>
+	.glass { backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4) }
+	@container card (width > 10px) { .q { color: red } }
+</style>
+<div class="glass" id="glass" style="width: 40px; height: 40px"></div>
+<script type="module">
+	const R = {};
+	const sup = (p, v) => CSS.supports(p, v);
+	R["blur behind glass (backdrop-filter)"] = sup("backdrop-filter", "blur(2px)") || sup("-webkit-backdrop-filter", "blur(2px)");
+	R["glass refraction (an SVG filter as backdrop-filter)"] = sup("backdrop-filter", "url(#f)");
+	R["ES modules"] = true;
+	R["WebSocket"] = typeof WebSocket === "function";
+	R["server-sent events"] = typeof EventSource === "function";
+	R["WebGPU (navigator.gpu)"] = !!navigator.gpu;
+	R["WebGL 2"] = !!document.createElement("canvas").getContext("webgl2");
+	R["OffscreenCanvas"] = typeof OffscreenCanvas === "function";
+	R["WebAssembly"] = typeof WebAssembly === "object";
+	R["container queries"] = sup("container-type", "inline-size");
+	R["color-mix()"] = sup("color", "color-mix(in srgb, red 50%, blue)");
+	R[":has()"] = CSS.supports("selector(:has(a))");
+	R["CSS nesting"] = CSS.supports("selector(&)");
+	R["view transitions"] = typeof document.startViewTransition === "function";
+	R["popover attribute"] = "popover" in HTMLElement.prototype;
+	R["anchor positioning"] = sup("anchor-name", "--a");
+	R["pointer capture"] = typeof Element.prototype.setPointerCapture === "function";
+	R["ResizeObserver"] = typeof ResizeObserver === "function";
+	R["structuredClone"] = typeof structuredClone === "function";
+	R["crypto.randomUUID"] = typeof crypto.randomUUID === "function";
+	R["Ed25519 in WebCrypto"] = await crypto.subtle.generateKey("Ed25519", false, ["sign"]).then(() => true, () => false);
+	R["passkeys (WebAuthn)"] = typeof PublicKeyCredential === "function";
+	R["speech recognition (the composer's voice)"] = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+	R["clipboard read of pictures"] = !!navigator.clipboard?.read;
+	R["CompressionStream"] = typeof CompressionStream === "function";
+	R["Intl.Segmenter"] = typeof Intl.Segmenter === "function";
+
+	// one window: a sandboxed frame with scripts only, no origin of its own, speaking by postMessage
+	R["sandboxed frame runs its script and answers by postMessage"] = await new Promise((resolve) => {
+		const frame = document.createElement("iframe");
+		frame.setAttribute("sandbox", "allow-scripts");
+		frame.srcdoc = `<script>
+			let own = "none";
+			try { own = String(window.origin) } catch {}
+			let store = "open";
+			try { localStorage.setItem("a", "b") } catch { store = "closed" }
+			let above = "reachable";
+			try { void parent.document.title } catch { above = "closed" }
+			addEventListener("message", (e) => parent.postMessage({ echo: e.data, own, store, top: above }, "*"));
+			parent.postMessage({ ready: true }, "*");
+		<\/script>`;
+		const timer = setTimeout(() => resolve(false), 3000);
+		addEventListener("message", (e) => {
+			if (e.source !== frame.contentWindow) return;
+			if (e.data.ready) return frame.contentWindow.postMessage("ping", "*");
+			clearTimeout(timer);
+			R["  the frame has no origin of its own"] = e.data.own === "null";
+			R["  the frame cannot use storage"] = e.data.store === "closed";
+			R["  the frame cannot read the shell's page"] = e.data.top === "closed";
+			resolve(e.data.echo === "ping");
+		});
+		document.body.append(frame);
+	});
+	R["engine"] = navigator.userAgent.replace(/^.*?(AppleWebKit\/[\d.]+).*?((?:Version|Chrome)\/[\d.]+)?.*$/, "$1 $2").trim();
+	window.RESULT = R;
+	document.title = "done";
+</script>

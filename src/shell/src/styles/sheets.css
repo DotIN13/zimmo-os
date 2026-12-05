@@ -1,0 +1,151 @@
+/* ── trusted chrome: sheets drawn above every frame (spec §6.6) ────────────── */
+
+.dim {
+	position: absolute;
+	inset: 0;
+	background: #1b2a4a26;
+	z-index: 60;
+	animation: fade-in 0.25s both;
+}
+.sheet {
+	position: absolute;
+	left: 50%;
+	top: 96px;
+	translate: -50% 0; /* centred with translate, so transform is free for motion */
+	z-index: 61;
+	width: 440px;
+	max-width: calc(100% - 32px);
+	max-height: calc(100% - 120px);
+	overflow: auto;
+	padding: 26px 16px 16px;
+	border-radius: var(--r-surface);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	--lift: 0 10px 34px #1b2a4a4d;
+	animation: sheet-in 0.5s var(--spring) both;
+}
+.sheet h2 {
+	margin: 0;
+	font-size: 17px;
+	font-weight: 600;
+	text-align: center;
+}
+.sheet .lead {
+	margin: 0;
+	color: var(--muted-2);
+	text-align: center;
+	user-select: text;
+}
+.sheet .rows {
+	width: 100%;
+	padding: 4px 14px;
+	border-radius: var(--r-inner);
+	background: #ffffffb3;
+}
+.sheet .row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 0;
+}
+.sheet .row + .row {
+	border-top: 1px solid #0000000d;
+}
+.sheet .row .text {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.sheet .row .label {
+	font-size: 14px;
+	font-weight: 500;
+}
+.sheet .row .detail {
+	font-size: 12px;
+	color: var(--muted);
+}
+.sheet .code {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--muted);
+	font-weight: 500;
+}
+.sheet .code b {
+	font-size: 20px;
+	font-weight: 600;
+	color: var(--ink);
+	letter-spacing: 7px;
+}
+.sheet .buttons {
+	width: 100%;
+	display: flex;
+	gap: 10px;
+	padding-top: 6px;
+}
+.sheet .buttons button {
+	flex: 1;
+	height: 40px;
+	border-radius: var(--r-button);
+	background: #00000012;
+	font-size: 14px;
+	font-weight: 600;
+}
+.sheet .buttons button {
+	transition: transform 0.16s var(--ease), filter 0.16s;
+}
+.sheet .buttons button:active {
+	transform: scale(0.97);
+	filter: brightness(0.95);
+}
+.sheet .buttons .primary {
+	background: linear-gradient(180deg, color-mix(in srgb, var(--blue) 82%, #fff), var(--blue));
+	box-shadow: 0 1px 2px color-mix(in srgb, var(--shade) 20%, transparent), 0 6px 16px color-mix(in srgb, var(--blue) 28%, transparent), inset 0 1px 0 #ffffff73;
+	color: #fff;
+}
+.sheet .trust {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 11px;
+	font-weight: 500;
+	color: var(--muted);
+}
+.sheet .seg {
+	display: inline-flex;
+	gap: 6px;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+}
+.sheet .seg .chip {
+	background: #00000012;
+}
+.sheet .seg .chip[aria-pressed="true"] {
+	background: var(--blue);
+	color: #fff;
+}
+.sheet .field {
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--muted-2);
+}
+.sheet .field input,
+.sheet .field select {
+	height: 36px;
+	padding: 0 12px;
+	border-radius: var(--r-inner);
+	border: 1px solid #00000014;
+	background: #ffffffb3;
+	font-size: 14px;
+	color: var(--ink);
+	user-select: text;
+}
+

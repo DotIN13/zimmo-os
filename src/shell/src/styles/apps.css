@@ -1,0 +1,104 @@
+/* ── the launchpad: every app, to open by a press or by its name ───────────── */
+
+.apps {
+	position: absolute;
+	left: 50%;
+	top: 13%;
+	translate: -50% 0; /* centred with translate, so transform is free for motion */
+	width: min(860px, calc(100% - 48px));
+	max-height: min(68%, 640px);
+	display: flex;
+	flex-direction: column;
+	padding: 16px 20px 6px;
+	border-radius: var(--r-surface);
+	--tint-alpha: 0.46;
+	--blur: 26px;
+	--lift: 0 24px 70px rgb(20 24 40 / 0.28);
+	/* backwards, not both: once it has arrived the animation lets go */
+	animation: pop-in 0.22s var(--spring) backwards;
+}
+.apps header {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 2px 4px 14px;
+	border-bottom: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+	color: var(--muted-2);
+}
+.apps header .glyph {
+	display: inline-flex;
+}
+.apps header input {
+	flex: 1;
+	min-width: 0;
+	font-family: inherit;
+	font-size: 24px;
+	font-weight: 500;
+	line-height: 1.2;
+	letter-spacing: -0.01em;
+	color: var(--ink);
+	background: none;
+	border: 0;
+	outline: 0;
+	padding: 0;
+}
+.apps header input::placeholder {
+	color: var(--muted-2);
+}
+.apps-list {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	padding: 10px 0 12px;
+	scrollbar-width: none;
+}
+.apps h3 {
+	margin: 14px 8px 4px;
+	font-size: 13px;
+	font-weight: 700;
+}
+.apps-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+	gap: 4px;
+}
+.apps .app {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 7px;
+	padding: 12px 4px 9px;
+	border-radius: 16px;
+	min-width: 0;
+}
+.apps .app .art {
+	width: 64px;
+	height: 64px;
+	background: center / contain no-repeat;
+	filter: drop-shadow(0 4px 8px rgb(20 24 40 / 0.2));
+	transition: transform 0.22s var(--pop);
+}
+.apps .app:hover .art {
+	transform: scale(1.08);
+}
+.apps .app:active .art {
+	transform: scale(0.96);
+	transition-duration: 0.08s;
+}
+.apps .app:hover,
+.apps .app[aria-selected="true"] {
+	background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.apps .app .name {
+	max-width: 100%;
+	font-size: 13px;
+	font-weight: 500;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.apps .none {
+	margin: 26px 8px 30px;
+	text-align: center;
+	color: var(--muted-2);
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<title>Photos</title>
+<link rel="stylesheet" href="@lib/frame.css" />
+<link rel="stylesheet" href="photos.css" />
+<div id="app">
+	<div id="about" aria-live="polite"></div>
+	<div id="lead"></div>
+	<div id="stage" tabindex="-1">
+		<div id="under"></div>
+		<img id="picture" alt="" draggable="false" />
+		<canvas id="paper" role="img" aria-label="The picture as edited"></canvas>
+		<p id="blank"></p>
+		<div id="crop" tabindex="0" role="group" aria-label="The part to keep. Arrow keys move it, with Shift they resize it"></div>
+		<div id="chosen"></div>
+		<div class="tools" id="tools" role="toolbar" aria-label="Picture tools"></div>
+	</div>
+	<aside id="panel" aria-label="Edit the picture">
+		<div class="seg" id="tabs" role="tablist" aria-label="Kinds of edit"></div>
+		<div id="sheet"></div>
+	</aside>
+</div>
+<script src="@lib/zimmo.js"></script>
+<script type="module" src="app.js"></script>
+</html>

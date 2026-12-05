@@ -1,0 +1,118 @@
+{
+  "type": "object",
+  "required": ["theme", "wallpaper", "menubar", "dock", "composer"],
+  "x-merge": "path",
+  "properties": {
+    "theme": {
+      "type": "object",
+      "x-merge": "last",
+      "properties": {
+        "mode": { "enum": ["auto", "light", "dark"] },
+        "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "font": { "type": "string" },
+        "density": { "enum": ["comfortable", "compact"] },
+        "tokens": { "type": "object" },
+        "corners": { "enum": ["tight", "soft", "round"] },
+        "textSize": { "enum": ["small", "medium", "large"] },
+        "reduceMotion": { "type": "boolean" },
+        "reduceTransparency": { "type": "boolean" }
+      }
+    },
+    "wallpaper": {
+      "type": "object",
+      "x-merge": "last",
+      "properties": {
+        "image": { "type": ["string", "null"], "maxLength": 4096 },
+        "fit": { "enum": ["fill", "fit"] }
+      }
+    },
+    "menubar": {
+      "type": "object",
+      "required": ["left", "right"],
+      "properties": {
+        "left": { "type": "array", "maxItems": 12, "items": { "type": "string", "maxLength": 200 } },
+        "right": { "type": "array", "maxItems": 12, "items": { "type": "string", "maxLength": 200 } },
+        "clock": {
+          "type": "object",
+          "x-merge": "last",
+          "properties": {
+            "format": { "enum": ["24h", "12h"] },
+            "date": { "type": "boolean" },
+            "seconds": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "dock": {
+      "type": "object",
+      "required": ["items"],
+      "properties": {
+        "items": { "type": "array", "minItems": 1, "maxItems": 24, "items": { "type": "string", "minLength": 1, "maxLength": 4096 } },
+        "position": { "enum": ["bottom", "left", "right"], "x-merge": "last" },
+        "size": { "type": "integer", "minimum": 32, "maximum": 72, "x-merge": "last" },
+        "autohide": { "type": "boolean", "x-merge": "last" }
+      }
+    },
+    "desktop": {
+      "type": "object",
+      "properties": {
+        "icons": { "type": "array", "maxItems": 24, "items": { "type": "string", "maxLength": 4096 } },
+        "places": { "type": "object" },
+        "widgets": { "type": "array" },
+        "iconSize": { "enum": ["small", "medium", "large"], "x-merge": "last" },
+        "grid": { "type": "boolean", "x-merge": "last" }
+      }
+    },
+    "lock": {
+      "type": "object",
+      "x-merge": "last",
+      "properties": {
+        "image": { "type": ["string", "null"], "maxLength": 4096 },
+        "widgets": { "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 200 } },
+        "after": { "type": "integer", "minimum": 0, "maximum": 240 }
+      }
+    },
+    "composer": {
+      "type": "object",
+      "properties": {
+        "position": { "enum": ["bottom", "top"], "x-merge": "last" },
+        "suggestions": { "type": "array", "maxItems": 4, "x-merge": "last", "items": { "type": "string", "minLength": 1, "maxLength": 60 } }
+      }
+    },
+    "notifications": {
+      "type": "object",
+      "x-merge": "last",
+      "properties": {
+        "dnd": { "type": "boolean" },
+        "banners": { "type": "boolean" }
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "x-merge": "last",
+      "additionalProperties": { "type": "string", "maxLength": 200 }
+    },
+    "workspaces": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "x-merge": "last",
+        "properties": {
+          "wallpaper": {
+            "type": "object",
+            "properties": {
+              "image": { "type": ["string", "null"], "maxLength": 4096 },
+              "fit": { "enum": ["fill", "fit"] }
+            }
+          }
+        }
+      }
+    },
+    "devices": { "type": "object" },
+    "locked": {
+      "type": "array",
+      "x-merge": "last",
+      "items": { "enum": ["theme", "wallpaper", "menubar", "dock", "desktop", "lock", "composer", "notifications", "defaults", "workspaces", "devices"] }
+    }
+  }
+}

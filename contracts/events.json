@@ -1,0 +1,1787 @@
+{
+	"about": "Every event a Zimmo Core emits (spec §2.4), each with a JSON Schema of its payload: the fields beside the envelope. Written by hand from the reference build's code (every events.emit and events.whisper in core/), checked against that code by suite/tools/dump-contracts.mjs --check, and proved by the suite, which checks every event it sees against this file. `spec` marks the types the spec lists as built in; the shell.* types are the shell's own and are never heard by an agent. `to` says who hears a type. `kept: false` marks a passing event: it has no cursor of its own (it carries the last kept one), is not replayed, and carries `passing: true`. The list is open (E3): apps add `app.<app-id>.<name>`, and clients ignore types they do not know.",
+	"envelope": {
+		"type": "object",
+		"required": [
+			"cursor",
+			"type",
+			"at",
+			"actor",
+			"task"
+		],
+		"properties": {
+			"cursor": {
+				"type": "integer",
+				"description": "Durable: kept across Core restarts"
+			},
+			"type": {
+				"type": "string"
+			},
+			"at": {
+				"type": "integer",
+				"description": "Milliseconds since 1970"
+			},
+			"actor": {
+				"type": [
+					"string",
+					"null"
+				],
+				"description": "The id of who caused it"
+			},
+			"task": {
+				"type": [
+					"string",
+					"null"
+				],
+				"description": "The task it belongs to"
+			},
+			"passing": {
+				"const": true,
+				"description": "Only on events that are not kept"
+			}
+		}
+	},
+	"open": "^app\\..+\\.[^.]+$",
+	"$defs": {
+		"Window": {
+			"description": "A window as others see it (spec §2): the stored window, its title, its app and what waits on it.",
+			"type": "object",
+			"required": [
+				"id",
+				"file",
+				"rev",
+				"app",
+				"workspace",
+				"place",
+				"z",
+				"minimized",
+				"maximized",
+				"suspended",
+				"opener",
+				"summary",
+				"exposes",
+				"title",
+				"appName",
+				"appId",
+				"held",
+				"live"
+			],
+			"additionalProperties": false,
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"file": {
+					"type": "string"
+				},
+				"rev": {
+					"type": "integer"
+				},
+				"app": {
+					"type": "string",
+					"description": "The app at one commit: id@commit"
+				},
+				"workspace": {
+					"type": "string",
+					"description": "A workspace id; * for a widget, which is on every workspace"
+				},
+				"place": {
+					"type": "object",
+					"description": "Per device class: { x, y, w, h }"
+				},
+				"z": {
+					"type": "number"
+				},
+				"minimized": {
+					"type": "boolean"
+				},
+				"maximized": {
+					"type": "boolean"
+				},
+				"suspended": {
+					"type": "boolean"
+				},
+				"opener": {
+					"type": "string"
+				},
+				"summary": {
+					"type": "string"
+				},
+				"exposes": {
+					"type": "boolean"
+				},
+				"widget": {
+					"type": "boolean"
+				},
+				"network": {
+					"type": "boolean"
+				},
+				"task": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"rotation": {
+					"type": "number"
+				},
+				"title": {
+					"type": "string"
+				},
+				"appName": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"appId": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"held": {
+					"description": "The changes waiting behind the bar, or null",
+					"anyOf": [
+						{
+							"type": "null"
+						},
+						{
+							"type": "object",
+							"required": [
+								"count",
+								"by"
+							],
+							"additionalProperties": false,
+							"properties": {
+								"count": {
+									"type": "integer"
+								},
+								"by": {
+									"type": "array",
+									"items": {
+										"type": "string"
+									}
+								}
+							}
+						}
+					]
+				},
+				"live": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"description": "The agents let to edit live here"
+				},
+				"frame": {
+					"type": "string",
+					"description": "The address of its frame; on the person's stream only"
+				}
+			}
+		},
+		"Task": {
+			"description": "One request and everything done for it (spec §2.3).",
+			"type": "object",
+			"required": [
+				"id",
+				"title",
+				"by",
+				"worker",
+				"workspace",
+				"parent",
+				"standing",
+				"undoOf",
+				"status",
+				"created",
+				"updated",
+				"changes",
+				"windows",
+				"bindings",
+				"apps",
+				"steps",
+				"undone"
+			],
+			"additionalProperties": false,
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"title": {
+					"type": "string"
+				},
+				"by": {
+					"type": "string"
+				},
+				"worker": {
+					"type": "string"
+				},
+				"workspace": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"parent": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"standing": {
+					"type": "boolean"
+				},
+				"undoOf": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"status": {
+					"enum": [
+						"asked",
+						"working",
+						"waiting",
+						"done",
+						"failed",
+						"stopped",
+						"undone",
+						"standing"
+					]
+				},
+				"created": {
+					"type": "integer"
+				},
+				"updated": {
+					"type": "integer"
+				},
+				"changes": {
+					"type": "object",
+					"description": "By file id",
+					"additionalProperties": {
+						"type": "object",
+						"required": [
+							"path",
+							"fromRev",
+							"created",
+							"count"
+						],
+						"additionalProperties": false,
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"fromRev": {
+								"type": "integer"
+							},
+							"created": {
+								"type": "boolean"
+							},
+							"count": {
+								"type": "integer"
+							},
+							"last": {
+								"type": "integer"
+							}
+						}
+					}
+				},
+				"windows": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"bindings": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"required": [
+							"path",
+							"before"
+						],
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"before": {
+								"type": "object"
+							}
+						}
+					}
+				},
+				"apps": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"required": [
+							"id",
+							"before"
+						],
+						"properties": {
+							"id": {
+								"type": "string"
+							},
+							"before": {
+								"type": [
+									"string",
+									"null"
+								]
+							}
+						}
+					}
+				},
+				"steps": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"required": [
+							"id",
+							"title",
+							"status",
+							"at",
+							"by",
+							"logs"
+						],
+						"additionalProperties": false,
+						"properties": {
+							"id": {
+								"type": "integer"
+							},
+							"title": {
+								"type": "string"
+							},
+							"status": {
+								"enum": [
+									"active",
+									"done",
+									"blocked"
+								]
+							},
+							"at": {
+								"type": "integer"
+							},
+							"by": {
+								"type": "string"
+							},
+							"logs": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"required": [
+										"at",
+										"text"
+									],
+									"properties": {
+										"at": {
+											"type": "integer"
+										},
+										"text": {
+											"type": "string"
+										},
+										"file": {
+											"type": "string"
+										},
+										"times": {
+											"type": "integer"
+										}
+									}
+								}
+							},
+							"unnamed": {
+								"type": "boolean"
+							}
+						}
+					}
+				},
+				"undone": {
+					"anyOf": [
+						{
+							"type": "null"
+						},
+						{
+							"type": "object",
+							"required": [
+								"at",
+								"by",
+								"undo"
+							],
+							"properties": {
+								"at": {
+									"type": "integer"
+								},
+								"by": {
+									"type": "string"
+								},
+								"undo": {
+									"type": "string"
+								}
+							}
+						}
+					]
+				},
+				"result": {
+					"type": "string"
+				},
+				"before": {
+					"type": "string",
+					"description": "The status a stopped task goes back to on Resume"
+				},
+				"replyTo": {
+					"type": "string",
+					"description": "The agent that handed this task over and is told its answer (agent_send with reply)."
+				}
+			}
+		},
+		"Notification": {
+			"description": "An ask or a tell in Notification Center (spec §7).",
+			"type": "object",
+			"required": [
+				"id",
+				"from",
+				"about",
+				"task",
+				"kind",
+				"title",
+				"actions",
+				"priority",
+				"created",
+				"read"
+			],
+			"additionalProperties": false,
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"from": {
+					"type": "string"
+				},
+				"about": {
+					"type": [
+						"string",
+						"null"
+					],
+					"description": "The actor a Core ask is on behalf of"
+				},
+				"task": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"kind": {
+					"type": "string",
+					"description": "confirm, sign-in, reach, publish, first-contact (the Core's asks); question; info, progress, done, error; x.<name>"
+				},
+				"title": {
+					"type": "string"
+				},
+				"body": {
+					"type": "string"
+				},
+				"link": {
+					"type": "object"
+				},
+				"actions": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"required": [
+							"id",
+							"label"
+						],
+						"additionalProperties": false,
+						"properties": {
+							"id": {
+								"type": "string"
+							},
+							"label": {
+								"type": "string"
+							},
+							"style": {
+								"enum": [
+									"primary",
+									"danger"
+								]
+							},
+							"detail": {
+								"type": "string"
+							},
+							"input": {
+								"const": true
+							}
+						}
+					}
+				},
+				"priority": {
+					"enum": [
+						"quiet",
+						"normal",
+						"urgent"
+					]
+				},
+				"created": {
+					"type": "integer"
+				},
+				"updated": {
+					"type": "integer"
+				},
+				"read": {
+					"type": "boolean"
+				},
+				"data": {
+					"type": "object"
+				},
+				"expires": {
+					"type": "integer"
+				},
+				"expired": {
+					"type": "boolean"
+				},
+				"answer": {
+					"type": "object",
+					"required": [
+						"action",
+						"by",
+						"at"
+					],
+					"additionalProperties": false,
+					"properties": {
+						"action": {
+							"type": "string"
+						},
+						"by": {
+							"type": "string"
+						},
+						"at": {
+							"type": "integer"
+						},
+						"text": {
+							"type": "string"
+						},
+						"picked": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						},
+						"error": {
+							"type": "string"
+						},
+						"result": {}
+					}
+				}
+			}
+		},
+		"Agent": {
+			"description": "What the roster shows for an agent (spec §6.4).",
+			"type": "object",
+			"required": [
+				"id",
+				"name",
+				"avatar",
+				"role",
+				"model",
+				"mode",
+				"effort",
+				"account",
+				"state",
+				"builtIn",
+				"capabilities",
+				"status",
+				"stopped",
+				"signedIn",
+				"keys",
+				"tasks"
+			],
+			"additionalProperties": false,
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				},
+				"avatar": {
+					"type": "object",
+					"required": [
+						"letter",
+						"colors"
+					],
+					"properties": {
+						"letter": {
+							"type": "string"
+						},
+						"colors": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						}
+					}
+				},
+				"role": {
+					"type": "string"
+				},
+				"model": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"mode": {
+					"enum": [
+						"ask",
+						"edit",
+						"plan",
+						"auto"
+					]
+				},
+				"effort": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"account": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"app": {
+					"type": [
+						"string",
+						"null"
+					],
+					"description": "The app whose worker this agent is, when an app made it (zimmo.workers.ensure)."
+				},
+				"state": {
+					"type": "string",
+					"description": "How its conversation stands: idle, thinking, streaming, tool, waiting"
+				},
+				"builtIn": {
+					"type": "boolean"
+				},
+				"capabilities": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"required": [
+							"cap",
+							"label",
+							"detail"
+						],
+						"properties": {
+							"cap": {
+								"type": "string"
+							},
+							"label": {
+								"type": "string"
+							},
+							"detail": {
+								"type": "string"
+							}
+						}
+					}
+				},
+				"status": {
+					"enum": [
+						"stopped",
+						"waiting on you",
+						"working",
+						"idle"
+					]
+				},
+				"stopped": {
+					"type": "boolean"
+				},
+				"signedIn": {
+					"type": "boolean"
+				},
+				"keys": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"required": [
+							"id",
+							"expires",
+							"from",
+							"remember"
+						],
+						"additionalProperties": false,
+						"properties": {
+							"id": {
+								"type": "string"
+							},
+							"expires": {
+								"type": "integer"
+							},
+							"from": {
+								"type": "object",
+								"required": [
+									"address"
+								],
+								"properties": {
+									"address": {
+										"type": "string"
+									},
+									"port": {
+										"type": [
+											"integer",
+											"null"
+										]
+									},
+									"program": {
+										"type": [
+											"object",
+											"null"
+										]
+									},
+									"verified": {
+										"type": "boolean"
+									}
+								}
+							},
+							"remember": {
+								"type": "boolean"
+							}
+						}
+					}
+				},
+				"tasks": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"App": {
+			"description": "What the shell and agents see of an installed app (spec §3.1).",
+			"type": "object",
+			"required": [
+				"id",
+				"ref",
+				"name",
+				"label",
+				"commit",
+				"folder",
+				"builtIn",
+				"disabled",
+				"author",
+				"opens",
+				"creates",
+				"slots",
+				"capabilities",
+				"actions",
+				"icon",
+				"window",
+				"runsOn",
+				"exposes"
+			],
+			"additionalProperties": false,
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"ref": {
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				},
+				"label": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"commit": {
+					"type": "string"
+				},
+				"folder": {
+					"type": "string"
+				},
+				"builtIn": {
+					"type": "boolean"
+				},
+				"disabled": {
+					"type": "boolean"
+				},
+				"author": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"opens": {
+					"type": "array",
+					"items": {
+						"type": "object"
+					}
+				},
+				"creates": {
+					"type": [
+						"object",
+						"null"
+					]
+				},
+				"slots": {
+					"type": "array"
+				},
+				"capabilities": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"actions": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"icon": {},
+				"window": {
+					"type": [
+						"object",
+						"null"
+					]
+				},
+				"runsOn": {
+					"type": "object"
+				},
+				"exposes": {
+					"type": "boolean"
+				},
+				"ahead": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"description": "The large files its page starts with, which a shell may fetch before a window of it opens (built-in apps)"
+				},
+				"stamp": {
+					"type": [
+						"string",
+						"null"
+					],
+					"description": "Changes when any file of the app's package does"
+				}
+			}
+		},
+		"Grant": {
+			"description": "A standing grant the person gave (spec §7).",
+			"type": "object",
+			"required": [
+				"id",
+				"actor",
+				"allow",
+				"task",
+				"until",
+				"by",
+				"at"
+			],
+			"additionalProperties": false,
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"actor": {
+					"type": "string"
+				},
+				"allow": {
+					"type": "string"
+				},
+				"task": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"until": {
+					"type": [
+						"integer",
+						"null"
+					]
+				},
+				"by": {
+					"type": "string"
+				},
+				"at": {
+					"type": "integer"
+				}
+			}
+		}
+	},
+	"events": {
+		"window.opened": {
+			"about": "A window was opened on a file.",
+			"spec": true,
+			"kept": true,
+			"to": "the person; an agent that may read the window's file",
+			"payload": {
+				"type": "object",
+				"required": [
+					"window"
+				],
+				"properties": {
+					"window": {
+						"$ref": "#/$defs/Window"
+					},
+					"order": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "The windows from the back to the front, by id, as they lie after this"
+					}
+				}
+			}
+		},
+		"window.closed": {
+			"about": "A window was closed; its file stays.",
+			"spec": true,
+			"kept": true,
+			"to": "the person; an agent that may read the file",
+			"payload": {
+				"type": "object",
+				"required": [
+					"window",
+					"file"
+				],
+				"properties": {
+					"window": {
+						"type": "string",
+						"description": "The window's id"
+					},
+					"file": {
+						"type": "string"
+					},
+					"order": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "The windows from the back to the front, by id, as they lie after this"
+					}
+				}
+			}
+		},
+		"window.arranged": {
+			"about": "A window moved, changed size, workspace, network or file path, or (reload) was bound to another app or commit.",
+			"spec": true,
+			"kept": true,
+			"to": "the person; an agent that may read the window's file",
+			"payload": {
+				"type": "object",
+				"required": [
+					"window"
+				],
+				"properties": {
+					"window": {
+						"$ref": "#/$defs/Window"
+					},
+					"reload": {
+						"const": true
+					},
+					"order": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "The windows from the back to the front, by id, as they lie after this"
+					}
+				}
+			}
+		},
+		"state.changed": {
+			"about": "A file's state moved to a new revision: the operations as they were applied, and the windows that show the file.",
+			"spec": true,
+			"kept": true,
+			"to": "the person; an agent that may read the file",
+			"payload": {
+				"type": "object",
+				"required": [
+					"file",
+					"id",
+					"rev",
+					"ops",
+					"windows"
+				],
+				"properties": {
+					"file": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string",
+						"description": "The file's id, which stays when it is moved"
+					},
+					"rev": {
+						"type": "integer"
+					},
+					"ops": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"required": [
+								"op",
+								"path"
+							]
+						}
+					},
+					"windows": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"origin": {
+						"type": "string",
+						"description": "The tag the caller gave, to recognise its own change"
+					}
+				}
+			}
+		},
+		"ui.action": {
+			"about": "What the person pressed in a window, sent to the window's opener.",
+			"spec": true,
+			"kept": true,
+			"to": "the person; the agent named in `to`",
+			"payload": {
+				"type": "object",
+				"required": [
+					"window",
+					"file",
+					"action",
+					"input",
+					"to"
+				],
+				"properties": {
+					"window": {
+						"type": "string"
+					},
+					"file": {
+						"type": "string"
+					},
+					"action": {
+						"type": "string"
+					},
+					"input": {},
+					"to": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"person.focus": {
+			"about": "The person's focus moved to a window, or to none.",
+			"spec": true,
+			"kept": true,
+			"to": "everyone",
+			"payload": {
+				"type": "object",
+				"required": [
+					"window",
+					"workspace"
+				],
+				"properties": {
+					"window": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"workspace": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"order": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "The windows from the back to the front, by id, as they lie after this"
+					}
+				}
+			}
+		},
+		"workspace.switched": {
+			"about": "The person's view moved to another workspace.",
+			"spec": true,
+			"kept": true,
+			"to": "everyone",
+			"payload": {
+				"type": "object",
+				"required": [
+					"workspace"
+				],
+				"properties": {
+					"workspace": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"workspace.changed": {
+			"about": "A workspace was made, renamed or removed: the whole list.",
+			"spec": true,
+			"kept": true,
+			"to": "everyone",
+			"payload": {
+				"type": "object",
+				"required": [
+					"workspaces"
+				],
+				"properties": {
+					"workspaces": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"required": [
+								"id",
+								"name",
+								"creator"
+							],
+							"additionalProperties": false,
+							"properties": {
+								"id": {
+									"type": "string"
+								},
+								"name": {
+									"type": "string"
+								},
+								"creator": {
+									"type": "string"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"notification.answered": {
+			"about": "The person answered an ask or a question.",
+			"spec": true,
+			"kept": true,
+			"to": "the person; the agent named in `to`",
+			"payload": {
+				"type": "object",
+				"required": [
+					"notification",
+					"action",
+					"to"
+				],
+				"properties": {
+					"notification": {
+						"type": "string"
+					},
+					"action": {
+						"type": "string"
+					},
+					"to": {
+						"type": "string"
+					},
+					"result": {}
+				}
+			}
+		},
+		"session.locked": {
+			"about": "The person locked the screen: every screen's session ended; agents keep working.",
+			"spec": true,
+			"kept": true,
+			"to": "everyone",
+			"payload": {
+				"type": "object",
+				"properties": {}
+			}
+		},
+		"session.unlocked": {
+			"about": "The person logged in again after a lock.",
+			"spec": true,
+			"kept": true,
+			"to": "everyone",
+			"payload": {
+				"type": "object",
+				"properties": {}
+			}
+		},
+		"file.changed": {
+			"about": "A file or folder was made, changed, moved or put in the Trash.",
+			"spec": true,
+			"kept": true,
+			"to": "the person; an agent that may read the path",
+			"payload": {
+				"type": "object",
+				"required": [
+					"path",
+					"change"
+				],
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"change": {
+						"enum": [
+							"created",
+							"changed",
+							"moved",
+							"trashed"
+						]
+					},
+					"from": {
+						"type": "string",
+						"description": "Where it was, for moved, trashed and copies"
+					}
+				}
+			}
+		},
+		"task.changed": {
+			"about": "A task was made, changed status, got a step, or recorded a change: the whole task.",
+			"spec": true,
+			"kept": true,
+			"to": "the person; the agent that is its worker or asked for it",
+			"payload": {
+				"type": "object",
+				"required": [
+					"value"
+				],
+				"properties": {
+					"value": {
+						"$ref": "#/$defs/Task"
+					}
+				}
+			}
+		},
+		"shell.changed": {
+			"about": "The shell's own state (Settings/Shell.shell) changed: the whole state.",
+			"spec": false,
+			"kept": true,
+			"to": "the person",
+			"payload": {
+				"type": "object",
+				"required": [
+					"shell"
+				],
+				"properties": {
+					"shell": {
+						"type": "object"
+					}
+				}
+			}
+		},
+		"shell.notification": {
+			"about": "A notification was sent, updated, answered or expired (notification), or cleared (cleared: its id). `banner` says whether it may show as a banner now.",
+			"spec": false,
+			"kept": true,
+			"to": "the person",
+			"payload": {
+				"type": "object",
+				"properties": {
+					"notification": {
+						"$ref": "#/$defs/Notification"
+					},
+					"banner": {
+						"type": "boolean"
+					},
+					"cleared": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"shell.grants": {
+			"about": "A standing grant was added or removed: the grants in force.",
+			"spec": false,
+			"kept": true,
+			"to": "the person",
+			"payload": {
+				"type": "object",
+				"required": [
+					"grants"
+				],
+				"properties": {
+					"grants": {
+						"type": "array",
+						"items": {
+							"$ref": "#/$defs/Grant"
+						}
+					}
+				}
+			}
+		},
+		"shell.dnd": {
+			"about": "Do Not Disturb was switched.",
+			"spec": false,
+			"kept": true,
+			"to": "the person",
+			"payload": {
+				"type": "object",
+				"required": [
+					"dnd"
+				],
+				"properties": {
+					"dnd": {
+						"type": "boolean"
+					}
+				}
+			}
+		},
+		"shell.person": {
+			"about": "The person changed their own account: the name, the picture or the security image.",
+			"spec": false,
+			"kept": true,
+			"to": "the person",
+			"payload": {
+				"type": "object",
+				"required": [
+					"person"
+				],
+				"properties": {
+					"person": {
+						"type": "object",
+						"required": [
+							"id",
+							"name"
+						]
+					}
+				}
+			}
+		},
+		"shell.agents": {
+			"about": "An agent was made, changed, signed in or out, stopped, resumed or retired: the whole roster.",
+			"spec": false,
+			"kept": true,
+			"to": "the person",
+			"payload": {
+				"type": "object",
+				"required": [
+					"agents"
+				],
+				"properties": {
+					"agents": {
+						"type": "array",
+						"items": {
+							"$ref": "#/$defs/Agent"
+						}
+					}
+				}
+			}
+		},
+		"shell.apps": {
+			"about": "An app was installed, published, fetched, rolled back, switched off or on: every installed app.",
+			"spec": false,
+			"kept": true,
+			"to": "the person",
+			"payload": {
+				"type": "object",
+				"required": [
+					"apps"
+				],
+				"properties": {
+					"apps": {
+						"type": "array",
+						"items": {
+							"$ref": "#/$defs/App"
+						}
+					}
+				}
+			}
+		},
+		"shell.parts": {
+			"about": "A part was written or rolled back (commit), or switched off or on (disabled).",
+			"spec": false,
+			"kept": true,
+			"to": "the person",
+			"payload": {
+				"type": "object",
+				"required": [
+					"part"
+				],
+				"properties": {
+					"part": {
+						"type": "string"
+					},
+					"commit": {
+						"type": "string"
+					},
+					"disabled": {
+						"type": "boolean"
+					}
+				}
+			}
+		},
+		"shell.backends": {
+			"about": "An app's backend started or ended.",
+			"spec": false,
+			"kept": true,
+			"to": "the person",
+			"payload": {
+				"type": "object",
+				"required": [
+					"app",
+					"running"
+				],
+				"properties": {
+					"app": {
+						"type": "string"
+					},
+					"running": {
+						"type": "boolean"
+					}
+				}
+			}
+		},
+		"shell.held": {
+			"about": "The changes waiting on a window changed: one was queued, they were applied (applied: each one's result) or thrown away (discarded), or an agent was let to edit live.",
+			"spec": false,
+			"kept": true,
+			"to": "the person",
+			"payload": {
+				"type": "object",
+				"required": [
+					"window"
+				],
+				"properties": {
+					"window": {
+						"$ref": "#/$defs/Window"
+					},
+					"applied": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"required": [
+								"actor"
+							],
+							"properties": {
+								"actor": {
+									"type": "string"
+								},
+								"rev": {
+									"type": "integer"
+								},
+								"ops": {
+									"type": "integer"
+								},
+								"error": {
+									"type": "string"
+								},
+								"message": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"discarded": {
+						"type": "boolean"
+					},
+					"order": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "The windows from the back to the front, by id, as they lie after this"
+					}
+				}
+			}
+		},
+		"shell.act": {
+			"about": "The Core asks a window's page, on whichever screen has it loaded, to carry out an action; the screen answers with window_report { acted: { call, result | error } }. The action @picture asks for a picture of the window.",
+			"spec": false,
+			"kept": true,
+			"to": "the person",
+			"payload": {
+				"type": "object",
+				"required": [
+					"window",
+					"call",
+					"action",
+					"input"
+				],
+				"properties": {
+					"window": {
+						"type": "string"
+					},
+					"call": {
+						"type": "string"
+					},
+					"action": {
+						"type": "string"
+					},
+					"input": {
+						"type": "object"
+					}
+				}
+			}
+		},
+		"shell.accounts": {
+			"about": "The Claude accounts, or what they can run, changed.",
+			"spec": false,
+			"kept": true,
+			"to": "the person",
+			"payload": {
+				"type": "object",
+				"required": [
+					"accounts",
+					"providers"
+				],
+				"properties": {
+					"accounts": {
+						"type": "object",
+						"required": [
+							"accounts",
+							"active",
+							"installed",
+							"signingIn"
+						],
+						"properties": {
+							"accounts": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"required": [
+										"id"
+									]
+								}
+							},
+							"active": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"installed": {
+								"type": "boolean"
+							},
+							"signingIn": {
+								"type": [
+									"object",
+									"null"
+								]
+							}
+						}
+					},
+					"providers": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"required": [
+								"id",
+								"kind",
+								"models"
+							]
+						}
+					}
+				}
+			}
+		},
+		"shell.cloud": {
+			"about": "This ZimmoOS's standing with Zimmo Cloud changed: its account was registered, waits, was refused or was signed out.",
+			"spec": false,
+			"kept": true,
+			"to": "the person",
+			"payload": {
+				"type": "object",
+				"required": [
+					"cloud"
+				],
+				"properties": {
+					"cloud": {
+						"type": "object",
+						"required": [
+							"state"
+						],
+						"properties": {
+							"state": {
+								"type": "string"
+							}
+						}
+					}
+				}
+			}
+		},
+		"shell.chat": {
+			"about": "A conversation with an agent the Core runs moved: an item was added or changed (item), removed (gone: its number), a field of an item grew (n, field, delta), or the conversation's standing changed (state, queue, held, usage, commands; reset when it starts over).",
+			"spec": false,
+			"kept": false,
+			"to": "the person",
+			"payload": {
+				"type": "object",
+				"required": [
+					"agent"
+				],
+				"properties": {
+					"agent": {
+						"type": "string"
+					},
+					"item": {
+						"type": "object",
+						"required": [
+							"n",
+							"at"
+						]
+					},
+					"gone": {
+						"type": "integer"
+					},
+					"n": {
+						"type": "integer"
+					},
+					"field": {
+						"type": "string"
+					},
+					"delta": {
+						"type": "string"
+					},
+					"state": {
+						"type": "string"
+					},
+					"queue": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"required": [
+								"id",
+								"text",
+								"files"
+							]
+						}
+					},
+					"held": {
+						"type": "boolean",
+						"description": "The queue is held after a Stop"
+					},
+					"usage": {
+						"type": [
+							"object",
+							"null"
+						]
+					},
+					"commands": {
+						"type": "array"
+					},
+					"reset": {
+						"const": true
+					}
+				}
+			}
+		},
+		"share.changed": {
+			"about": "A share was made, taken up, ended or left, or who is in it and what they may do changed. With `refused`, the web Core would not take a change made here.",
+			"spec": true,
+			"kept": true,
+			"to": "the person, and agents that may read the file",
+			"payload": {
+				"type": "object",
+				"required": [
+					"share"
+				],
+				"properties": {
+					"share": {
+						"type": "string"
+					},
+					"file": {
+						"type": "string"
+					},
+					"ended": {
+						"type": "boolean"
+					},
+					"refused": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"share.presence": {
+			"about": "Who is in a shared file now, on any Core that shares it.",
+			"spec": true,
+			"kept": false,
+			"to": "the person",
+			"payload": {
+				"type": "object",
+				"required": [
+					"share",
+					"here"
+				],
+				"properties": {
+					"share": {
+						"type": "string"
+					},
+					"file": {
+						"type": "string"
+					},
+					"here": {
+						"type": "array"
+					}
+				}
+			}
+		},
+		"share.line": {
+			"about": "The line to the web Core came up or went down.",
+			"spec": false,
+			"kept": false,
+			"to": "the person",
+			"payload": {
+				"type": "object",
+				"required": [
+					"up"
+				],
+				"properties": {
+					"up": {
+						"type": "boolean"
+					},
+					"shares": {
+						"type": "array"
+					}
+				}
+			}
+		},
+		"relay.share": {
+			"about": "On a web Core: something about a share changed that is not its document (members, notes, its end).",
+			"spec": false,
+			"kept": true,
+			"to": "the lines of the Cores that share it",
+			"payload": {
+				"type": "object",
+				"required": [
+					"share"
+				],
+				"properties": {
+					"share": {
+						"type": "string"
+					},
+					"what": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"relay.presence": {
+			"about": "On a web Core: someone came to a shared file or left it.",
+			"spec": false,
+			"kept": true,
+			"to": "the lines of the Cores that share it",
+			"payload": {
+				"type": "object",
+				"required": [
+					"share"
+				],
+				"properties": {
+					"share": {
+						"type": "string"
+					},
+					"line": {
+						"type": "string"
+					},
+					"who": {
+						"type": "object"
+					},
+					"state": {}
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,18 @@
+[package]
+name = "zimmo-pen"
+description = "The pen engine: a .pen document, its layout, its drawing as a display list, and the editor that changes it by JSON Patch."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# preserve_order keeps every field of a .pen file in the order the file had it.
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.129"
+js-sys = "0.3"
+console_error_panic_hook = "0.1"

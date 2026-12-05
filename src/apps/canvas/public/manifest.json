@@ -1,0 +1,47 @@
+{
+  "id": "zimmo.canvas",
+  "name": "Canvas",
+  "icon": "icon-canvas",
+  "opens": [
+    {
+      "mime": "application/vnd.pen+json",
+      "ext": ".pen",
+      "role": "edit"
+    }
+  ],
+  "creates": {
+    "ext": ".pen",
+    "state": {
+      "version": "2.14",
+      "children": []
+    }
+  },
+  "schema": "schema.json",
+  "actions": "actions.json",
+  "entry": "index.html",
+  "file": {
+    "codec": "json"
+  },
+  "window": {
+    "w": 1080,
+    "h": 700
+  },
+  "capabilities": [
+    "fs.read:~",
+    "net:*"
+  ],
+  "runsOn": {
+    "browser": true,
+    "backend": "none",
+    "devices": [
+      "desktop",
+      "tablet",
+      "phone"
+    ],
+    "input": [
+      "pointer",
+      "touch",
+      "keyboard"
+    ]
+  }
+}

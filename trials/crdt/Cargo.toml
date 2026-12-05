@@ -1,0 +1,10 @@
+[package]
+name = "trial-crdt"
+edition.workspace = true
+version.workspace = true
+publish = false
+license.workspace = true
+
+[dependencies]
+loro = "1.19"
+automerge = "0.12"

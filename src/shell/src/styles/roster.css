@@ -1,0 +1,244 @@
+/* ── roster and agent work ─────────────────────────────────────────────────── */
+
+.roster {
+	width: 320px;
+	padding: 10px;
+	gap: 4px;
+	user-select: text;
+}
+.roster .agent {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px;
+	border-radius: var(--r-inner);
+}
+.roster .agent:hover {
+	background: #ffffff80;
+}
+.roster .agent .text {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+.roster .agent .name {
+	font-weight: 600;
+}
+.roster .agent .status {
+	font-size: 12px;
+	color: var(--muted-2);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.roster .foot {
+	display: flex;
+	gap: 8px;
+	padding: 8px 8px 4px;
+	border-top: 1px solid #00000014;
+	margin-top: 4px;
+}
+.small-btn {
+	padding: 4px 10px;
+	border-radius: var(--r-button);
+	background: #0000000f;
+	font-size: 12px;
+	font-weight: 600;
+	white-space: nowrap;
+	transition: transform 0.15s var(--ease), background 0.15s;
+}
+.small-btn:hover {
+	background: #0000001a;
+}
+.small-btn:active {
+	transform: scale(0.95);
+}
+.small-btn.danger {
+	color: var(--red);
+}
+
+.panel {
+	--tint-alpha: 0.88;
+	position: absolute;
+	left: 50%;
+	top: 44px;
+	bottom: 110px;
+	translate: -50% 0; /* centred with translate, so transform is free for motion */
+	width: min(560px, calc(100% - 32px));
+	z-index: 46;
+	border-radius: var(--r-surface);
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	--lift: 0 30px 80px #1b2a4a40;
+	--blur: 40px;
+	transform-origin: 50% 100%;
+	animation: panel-in 0.45s var(--spring) both;
+}
+.panel header {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 16px 18px 10px;
+}
+.panel header h2 {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 700;
+	flex: 1;
+}
+.tabs {
+	display: inline-flex;
+	padding: 2px;
+	border-radius: 9px;
+	background: #0000000f;
+}
+.tabs button {
+	padding: 4px 12px;
+	border-radius: 7px;
+	font-size: 12px;
+	font-weight: 500;
+}
+.tabs button[aria-selected="true"] {
+	background: #fff;
+	box-shadow: 0 1px 3px #0002;
+}
+.round {
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: #0000000f;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+.feed {
+	flex: 1;
+	overflow: auto;
+	padding: 4px 16px 18px;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	scroll-snap-type: y proximity;
+	user-select: text;
+}
+.task {
+	padding: 16px;
+	background: #ffffffb3;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	scroll-snap-align: start;
+	flex: none;
+	border-radius: var(--r-inner);
+}
+.task .top {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.task .top .title {
+	flex: 1;
+	font-size: 15px;
+	font-weight: 600;
+}
+.task .meta {
+	font-size: 12px;
+	color: var(--muted-2);
+}
+.state {
+	padding: 2px 8px;
+	border-radius: 99px;
+	background: #0000000f;
+	font-size: 11px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+.state.working,
+.state.asked {
+	background: #fff3e0;
+	color: #b25e00;
+}
+.state.waiting {
+	background: #e5f0ff;
+	color: #0058c7;
+}
+.state.done {
+	background: #e3f6e8;
+	color: #1b7a38;
+}
+.state.failed,
+.state.stopped {
+	background: #ffe5e3;
+	color: #c2271d;
+}
+.bar {
+	height: 5px;
+	border-radius: 3px;
+	background: #0000000f;
+	overflow: hidden;
+}
+.bar i {
+	display: block;
+	height: 100%;
+	border-radius: 3px;
+	background: var(--orange);
+	transition: width 0.3s;
+}
+.steps {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.step {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+}
+.step .mark {
+	width: 14px;
+	flex: none;
+	color: var(--green);
+	transform: translateY(2px);
+}
+.step.active .mark {
+	color: var(--orange);
+}
+.step .logs {
+	font-size: 12px;
+	color: var(--muted-2);
+}
+.task .actions {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+.calls {
+	font: 11.5px/1.5 ui-monospace, Menlo, monospace;
+	color: var(--soft);
+	background: #0000000a;
+	border-radius: var(--r-inner);
+	padding: 8px 10px;
+	max-height: 160px;
+	overflow: auto;
+	white-space: pre-wrap;
+}
+.files-list button {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	padding: 9px 10px;
+	text-align: left;
+	border-radius: var(--r-inner);
+}
+.files-list button:hover {
+	background: #ffffffb3;
+}
+.files-list .dimmed {
+	margin-left: auto;
+	font-size: 12px;
+	color: var(--muted-2);
+}
+

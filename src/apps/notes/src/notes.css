@@ -1,0 +1,608 @@
+/* Notes: the toolbar as the window's top row, the note, and a line of facts at the foot. */
+
+body {
+	display: flex;
+	flex-direction: column;
+	--mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	--hi: color-mix(in srgb, #ffd60a 52%, transparent);
+	--pop: var(--z-window);
+	--pop-edge: 0 0 0 0.5px #00000029, 0 12px 34px #0000002b, 0 2px 8px #00000012;
+}
+:root[data-theme="dark"] body {
+	--hi: color-mix(in srgb, #ffd60a 38%, transparent);
+	--pop: #2c2c2e;
+	--pop-edge: 0 0 0 0.5px #ffffff2e, 0 12px 34px #00000080;
+}
+
+/* ── the toolbar ─────────────────────────────────────────────────────────── */
+
+/* the window's top row (frame.css, z-bar), its tools in a group on glass */
+#bar {
+	user-select: none;
+}
+#tools {
+	min-width: 0;
+	overflow: hidden;
+}
+.tb.style {
+	width: auto;
+	min-width: 0;
+	max-width: 132px;
+	padding: 0 5px 0 9px;
+	gap: 3px;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--z-ink);
+}
+.tb.style span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.tb.style svg {
+	flex: none;
+	color: var(--z-muted);
+}
+.tb.style[aria-expanded="true"] {
+	color: var(--z-accent);
+}
+#bar [hidden] {
+	display: none;
+}
+
+/* ── find and replace ────────────────────────────────────────────────────── */
+
+#find {
+	flex: none;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 10px;
+	padding: 2px 10px 8px;
+}
+#find[hidden] {
+	display: none;
+}
+/* (fields and buttons are the kit's: frame.css, z-field and z-button) */
+#find .field {
+	flex: 1;
+}
+#find .pill {
+	margin-left: 4px;
+	font-size: 12px;
+}
+#find .row {
+	flex: 1 1 230px;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+#hits {
+	flex: none;
+	padding-left: 8px;
+	font-size: 11px;
+	color: var(--z-muted);
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+/* ── the note ────────────────────────────────────────────────────────────── */
+
+#scroll {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	padding: 4px 22px 30px;
+	cursor: text;
+}
+#doc {
+	max-width: 720px;
+	min-height: 100%;
+	margin: 0 auto;
+}
+/* The note itself, as the editor draws it: plain HTML (headings, paragraphs, lists, tables). */
+#note {
+	min-height: 100%;
+	outline: 0;
+	white-space: pre-wrap;
+	tab-size: 4;
+	overflow-wrap: anywhere;
+	color: var(--z-ink);
+	font: 400 14.5px/1.7 "Inter", system-ui, sans-serif;
+	user-select: text;
+	caret-color: var(--z-accent);
+}
+#note > * {
+	margin: 0;
+}
+#note p {
+	margin: 0;
+	min-height: 1lh;
+}
+#note h1,
+#note h2,
+#note h3,
+#note h4,
+#note h5,
+#note h6 {
+	margin: 0;
+	padding-top: 0.5em;
+	font-weight: 650;
+	letter-spacing: -0.012em;
+}
+#note h1 {
+	font-size: 21px;
+	line-height: 1.45;
+}
+#note h2 {
+	font-size: 18px;
+	line-height: 1.5;
+}
+#note h3 {
+	font-size: 16px;
+	line-height: 1.55;
+}
+#note h4,
+#note h5,
+#note h6 {
+	font-size: 14.5px;
+}
+#note h6 {
+	color: var(--z-muted);
+}
+#note > :first-child {
+	padding-top: 0;
+}
+/* a note with nothing in it says where to write */
+#note p.is-editor-empty:first-child::before {
+	content: attr(data-placeholder);
+	float: left;
+	height: 0;
+	color: var(--z-muted);
+	pointer-events: none;
+}
+#note ul,
+#note ol {
+	margin: 0;
+	padding-left: 22px;
+}
+#note li {
+	margin: 0;
+}
+#note li::marker {
+	color: var(--z-muted);
+}
+/* a check list item: its box, then its words */
+#note li[data-checked] {
+	display: flex;
+	gap: 8px;
+	margin-left: -22px;
+	list-style: none;
+}
+#note li[data-checked] > label {
+	flex: none;
+	display: grid;
+	place-items: center;
+	height: 1lh;
+	user-select: none;
+}
+#note li[data-checked] > label input {
+	appearance: none;
+	width: 15px;
+	height: 15px;
+	margin: 0;
+	border: 1.5px solid var(--z-muted);
+	border-radius: 4.5px;
+	cursor: pointer;
+}
+#note li[data-checked="true"] > label input {
+	border-color: var(--z-accent);
+	background: var(--z-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 11px no-repeat;
+}
+#note li[data-checked] > div {
+	flex: 1;
+	min-width: 0;
+}
+#note li[data-checked="true"] > div {
+	color: var(--z-muted);
+	text-decoration: line-through;
+	text-decoration-color: color-mix(in srgb, var(--z-muted) 60%, transparent);
+}
+#note blockquote {
+	margin: 2px 0;
+	padding-left: 12px;
+	border-left: 3px solid var(--z-hair);
+	color: var(--z-muted);
+}
+#note hr {
+	height: 0;
+	margin: 0.8em 0;
+	border: 0;
+	border-top: 1px solid var(--z-hair);
+}
+#note hr.ProseMirror-selectednode {
+	border-top: 2px solid var(--z-accent);
+}
+#note pre {
+	margin: 4px 0;
+	padding: 9px 12px;
+	border-radius: 8px;
+	background: var(--z-fill);
+	font: 400 12.5px/1.6 var(--mono);
+	white-space: pre-wrap;
+}
+#note pre code {
+	padding: 0;
+	background: none;
+	font: inherit;
+}
+/* what the note cannot show as rich text is kept as written, and shown as its source */
+#note [data-raw] {
+	margin: 4px 0;
+	padding: 6px 10px;
+	border-radius: 8px;
+	border: 1px dashed var(--z-hair);
+	color: var(--z-muted);
+	font: 400 12.5px/1.6 var(--mono);
+	white-space: pre-wrap;
+}
+#note .tableWrapper {
+	margin: 6px 0;
+	overflow-x: auto;
+}
+#note table {
+	border-collapse: collapse;
+	font-size: 13.5px;
+	line-height: 1.5;
+}
+#note td,
+#note th {
+	min-width: 48px;
+	padding: 4px 9px;
+	border: 1px solid var(--z-hair);
+	vertical-align: top;
+}
+#note th {
+	background: var(--z-fill);
+	font-weight: 600;
+	text-align: left;
+}
+#note .selectedCell {
+	background: color-mix(in srgb, var(--z-accent) 14%, transparent);
+}
+#note strong {
+	font-weight: 650;
+}
+#note h1 strong,
+#note h2 strong,
+#note h3 strong {
+	font-weight: 800;
+}
+#note code {
+	padding: 1.5px 4.5px;
+	border-radius: 5px;
+	background: var(--z-fill);
+	font: 400 0.88em var(--mono);
+}
+#note mark {
+	padding: 0 1px;
+	border-radius: 3px;
+	background: var(--hi);
+	color: inherit;
+}
+#note a {
+	color: var(--z-accent);
+	text-decoration: underline;
+	text-decoration-color: color-mix(in srgb, var(--z-accent) 42%, transparent);
+	text-underline-offset: 2.5px;
+	cursor: text;
+}
+#note.opens a {
+	cursor: pointer;
+}
+#note sup[data-footnote-ref] {
+	color: var(--z-accent);
+	font-size: 0.75em;
+}
+#note [data-footnote-def] {
+	color: var(--z-muted);
+	font-size: 13px;
+}
+#note img {
+	max-width: 100%;
+	max-height: 70vh;
+	border-radius: 6px;
+	vertical-align: bottom;
+	cursor: default;
+}
+#note img.wait {
+	min-width: 56px;
+	min-height: 40px;
+	background: var(--z-fill);
+}
+#note img.broken {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 6px;
+	background: var(--z-fill);
+	color: var(--z-muted);
+	font-size: 12px;
+	line-height: 1.6;
+}
+#note img.ProseMirror-selectednode {
+	outline: 2px solid var(--z-accent);
+	outline-offset: 2px;
+}
+/* find: every match, and the one the eye is on */
+#note .hit {
+	border-radius: 2px;
+	background: var(--hi);
+}
+#note .hit.at {
+	background: #ff9500;
+	color: #fff;
+}
+/* where a dragged thing would land, and a caret between two blocks */
+.ProseMirror-dropcursor {
+	background: var(--z-accent) !important;
+}
+.ProseMirror-gapcursor {
+	display: none;
+	position: absolute;
+	pointer-events: none;
+}
+.ProseMirror-focused .ProseMirror-gapcursor {
+	display: block;
+}
+.ProseMirror-gapcursor::after {
+	content: "";
+	position: absolute;
+	top: -2px;
+	display: block;
+	width: 20px;
+	border-top: 1.5px solid var(--z-ink);
+	animation: blink 1.1s steps(2, start) infinite;
+}
+@keyframes blink {
+	to {
+		visibility: hidden;
+	}
+}
+/* code, coloured by its language */
+#note .hljs-comment,
+#note .hljs-quote {
+	color: var(--z-muted);
+	font-style: italic;
+}
+#note .hljs-keyword,
+#note .hljs-selector-tag,
+#note .hljs-literal,
+#note .hljs-built_in {
+	color: #a626a4;
+}
+#note .hljs-string,
+#note .hljs-attr,
+#note .hljs-regexp {
+	color: #2f8f46;
+}
+#note .hljs-number,
+#note .hljs-symbol,
+#note .hljs-variable {
+	color: #b76b01;
+}
+#note .hljs-title,
+#note .hljs-section,
+#note .hljs-name {
+	color: #2b6fd6;
+}
+:root[data-theme="dark"] #note .hljs-keyword,
+:root[data-theme="dark"] #note .hljs-selector-tag,
+:root[data-theme="dark"] #note .hljs-literal,
+:root[data-theme="dark"] #note .hljs-built_in {
+	color: #d291e4;
+}
+:root[data-theme="dark"] #note .hljs-string,
+:root[data-theme="dark"] #note .hljs-attr,
+:root[data-theme="dark"] #note .hljs-regexp {
+	color: #8fcf7a;
+}
+:root[data-theme="dark"] #note .hljs-number,
+:root[data-theme="dark"] #note .hljs-symbol,
+:root[data-theme="dark"] #note .hljs-variable {
+	color: #e5b567;
+}
+:root[data-theme="dark"] #note .hljs-title,
+:root[data-theme="dark"] #note .hljs-section,
+:root[data-theme="dark"] #note .hljs-name {
+	color: #7fb2ff;
+}
+
+/* ── the foot ────────────────────────────────────────────────────────────── */
+
+#status {
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	height: 26px;
+	padding: 0 14px 3px;
+	font-size: 11.5px;
+	color: var(--z-muted);
+	white-space: nowrap;
+	user-select: none;
+}
+#count {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-variant-numeric: tabular-nums;
+}
+#who {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+#who .z-tag {
+	margin: 0;
+	padding-right: 8px;
+	font-size: 11px;
+}
+
+/* ── menus and small forms ───────────────────────────────────────────────── */
+
+#pops {
+	position: absolute;
+	inset: 0;
+	z-index: 30;
+	pointer-events: none;
+	overflow: hidden;
+}
+/* a menu is the kit's (frame.css, z-menu); here it takes presses again inside its layer, and its words are not selected */
+.pop {
+	pointer-events: auto;
+	user-select: none;
+}
+@keyframes pop {
+	from {
+		opacity: 0;
+		transform: translateY(-3px);
+	}
+}
+.item svg {
+	flex: none;
+	opacity: 0.75;
+}
+.item .tick {
+	flex: none;
+	width: 13px;
+	display: inline-flex;
+}
+.pop.form {
+	width: 272px;
+	padding: 9px;
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+}
+.pop.form .row {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+.pop.form .row.end {
+	justify-content: flex-end;
+}
+.pop.form .pill {
+	margin-left: 2px;
+}
+/* beside a link the caret is in: its address, and what can be done with it */
+.pop.bubble {
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 1px;
+	padding: 3px 3px 3px 10px;
+	font-size: 12px;
+}
+.bubble .addr {
+	max-width: 190px;
+	margin-right: 5px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--z-muted);
+}
+.bubble .tb {
+	width: 24px;
+	height: 24px;
+}
+
+/* ── narrow windows ──────────────────────────────────────────────────────── */
+
+@media (max-width: 420px) {
+	#scroll {
+		padding-left: 16px;
+		padding-right: 16px;
+	}
+	/* (the bar keeps its room for the window's buttons at any width: frame.css, z-lead) */
+	#bar {
+		gap: 6px;
+	}
+	#count .more {
+		display: none;
+	}
+	.b.title,
+	.b[data-l="1"] {
+		font-size: 19.5px;
+	}
+}
+
+/* ── on paper ────────────────────────────────────────────────────────────── */
+
+@media print {
+	html,
+	body {
+		height: auto;
+		overflow: visible;
+		background: #fff;
+	}
+	body {
+		display: block;
+		--z-ink: #000;
+		--z-soft: #333;
+		--z-muted: #666;
+		--z-fill: #f2f2f2;
+		--z-hair: #0000002b;
+	}
+	#bar,
+	#find,
+	#status,
+	#say,
+	#pops,
+	.chip {
+		display: none !important;
+	}
+	#scroll {
+		overflow: visible;
+		padding: 0;
+	}
+	#doc {
+		max-width: none;
+		font-size: 11.5pt;
+	}
+	.b pre {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.tw {
+		overflow: visible;
+	}
+	.b[data-t="code"],
+	.b[data-t="raw"],
+	.b th,
+	#doc code,
+	#doc mark,
+	.b[data-k="todo"]::before {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+	.b[data-t="h"],
+	.b.title {
+		break-after: avoid;
+	}
+	.b[data-t="code"],
+	.b[data-t="table"],
+	#doc img {
+		break-inside: avoid;
+	}
+	#doc a {
+		color: inherit;
+	}
+	::highlight(found),
+	::highlight(found-here) {
+		background-color: transparent;
+		color: inherit;
+	}
+}

@@ -1,0 +1,11 @@
+{
+  "name": "zimmo-photos",
+  "private": true,
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Photos: a viewer and an editor. Its code is plain modules in system/apps/image.app: pixels.mjs is the colour maths as loops over bytes (the measure, and what writes the file), gpu.js the same in shaders for the view while editing. Here is its check in a browser.",
+  "scripts": {
+    "check": "node check/photos.mjs"
+  }
+}

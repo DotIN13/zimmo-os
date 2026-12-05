@@ -1,0 +1,113 @@
+/* ── Notification Center ───────────────────────────────────────────────────── */
+
+.nc {
+	/* the column scrolls, and a scrolling box cuts off what is outside it: the padding is room for
+	   the cards' shadows, so they are not cut into a visible band */
+	position: absolute;
+	right: -10px;
+	top: 0;
+	bottom: 0;
+	width: 424px;
+	padding: 10px 30px 60px;
+	z-index: 45;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	overflow: auto;
+	scrollbar-width: none;
+	/* only its cards take the pointer: the room around them is the desktop's, and what is under it can be reached */
+	pointer-events: none;
+}
+.nc > * {
+	pointer-events: auto;
+}
+.nc-batch {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 10px 10px 16px;
+	border-radius: var(--r-capsule);
+	font-weight: 600;
+	flex: none;
+}
+.nc-batch span {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 14px;
+	border-radius: var(--r-surface);
+	flex: none;
+	user-select: text;
+}
+.card.old {
+	--tint-alpha: 0.22;
+}
+.card .head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.card .who {
+	font-weight: 600;
+}
+.card .kind {
+	font-size: 12px;
+	color: var(--muted);
+}
+.card .when {
+	margin-left: auto;
+	font-size: 11px;
+	color: var(--muted);
+}
+.card .title {
+	font-size: 14px;
+	font-weight: 500;
+}
+.card.old .title {
+	font-weight: 400;
+}
+.card .body {
+	color: var(--soft);
+}
+.card .chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.card .answered {
+	font-size: 12px;
+	color: var(--muted-2);
+}
+.card .x {
+	margin-left: 4px;
+	color: var(--muted);
+	opacity: 0;
+}
+.card:hover .x,
+.card .x:focus-visible {
+	opacity: 1;
+}
+.nc-label {
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--soft);
+	padding: 4px 0 0 2px;
+	display: flex;
+	align-items: center;
+}
+.nc-label .link {
+	margin-left: auto;
+}
+.nc-empty {
+	padding: 14px 16px;
+	border-radius: var(--r-surface);
+	color: var(--soft);
+}
+

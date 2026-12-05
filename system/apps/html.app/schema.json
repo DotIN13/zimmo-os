@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "required": ["source"],
+  "additionalProperties": false,
+  "properties": { "source": { "type": "string", "x-merge": "text" } }
+}

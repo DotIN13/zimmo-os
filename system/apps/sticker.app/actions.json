@@ -1,0 +1,157 @@
+{
+  "write": {
+    "description": "Replace the sticker's text. Lines that start with \"- \" show as bullets, lines that start with \"[] \" or \"[x] \" as tick boxes.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 400
+        }
+      },
+      "required": [
+        "text"
+      ]
+    },
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/text",
+        "value": {
+          "$input": "text"
+        }
+      }
+    ]
+  },
+  "style": {
+    "description": "Change the paper colour (yellow, mint, pink), the font (hand, plain), the size of the text in pixels (12 to 48) or whether it is bold.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "enum": [
+            "yellow",
+            "mint",
+            "pink"
+          ]
+        },
+        "font": {
+          "enum": [
+            "hand",
+            "plain"
+          ]
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 12,
+          "maximum": 48
+        },
+        "bold": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ops": [
+      {
+        "when": "color",
+        "op": "add",
+        "path": "/color",
+        "value": {
+          "$input": "color"
+        }
+      },
+      {
+        "when": "font",
+        "op": "add",
+        "path": "/font",
+        "value": {
+          "$input": "font"
+        }
+      },
+      {
+        "when": "size",
+        "op": "add",
+        "path": "/size",
+        "value": {
+          "$input": "size"
+        }
+      },
+      {
+        "when": "bold",
+        "op": "add",
+        "path": "/bold",
+        "value": {
+          "$input": "bold"
+        }
+      }
+    ]
+  },
+  "paper": {
+    "description": "Change the paper itself: its width (120 to 640) and height (100 to 640) in pixels, and how far it is tilted in degrees (-12 to 12).",
+    "input": {
+      "type": "object",
+      "properties": {
+        "w": {
+          "type": "integer",
+          "minimum": 120,
+          "maximum": 640
+        },
+        "h": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 640
+        },
+        "tilt": {
+          "type": "number",
+          "minimum": -12,
+          "maximum": 12
+        }
+      }
+    },
+    "ops": [
+      {
+        "when": "w",
+        "op": "add",
+        "path": "/w",
+        "value": {
+          "$input": "w"
+        }
+      },
+      {
+        "when": "h",
+        "op": "add",
+        "path": "/h",
+        "value": {
+          "$input": "h"
+        }
+      },
+      {
+        "when": "tilt",
+        "op": "add",
+        "path": "/tilt",
+        "value": {
+          "$input": "tilt"
+        }
+      }
+    ]
+  },
+  "tick": {
+    "description": "Tick (done: true, the default) or untick the tick box of one line: `line` counts the sticker's lines from 0. Carried out by the sticker's page, so it must be on a screen's desktop.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "done": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "line"
+      ]
+    },
+    "page": true
+  }
+}

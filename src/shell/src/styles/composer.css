@@ -1,0 +1,365 @@
+/* ── the composer: who, the message, and how that agent works ──────────────── */
+
+.composer {
+	width: 100%;
+	padding: 7px;
+	display: flex;
+	flex-direction: column;
+	border-radius: var(--r-composer);
+	--lift: 0 10px 34px #1b2a4a24;
+	transition: box-shadow 0.3s, --tint 0.3s;
+}
+.composer:focus-within,
+.composer.open {
+	--tint-alpha: 0.46;
+	--lift: 0 16px 44px #1b2a4a3d;
+}
+.composer.drop {
+	outline: 2px solid var(--blue);
+	outline-offset: 2px;
+}
+.composer .line {
+	display: flex;
+	align-items: flex-end;
+	gap: 8px;
+	min-height: 34px;
+}
+.composer textarea,
+.composer input[type="text"] {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	outline: 0;
+	resize: none;
+	background: none;
+	font: inherit;
+	font-size: 15px;
+	line-height: 20px;
+	padding: 7px 0;
+	max-height: 132px;
+	color: var(--ink);
+	user-select: text;
+	-webkit-user-select: text;
+}
+.composer textarea::placeholder,
+.composer input::placeholder {
+	color: var(--muted-2);
+}
+/* who the composer talks to: a face and a name, pressed to choose another or make one */
+.composer .who-chip {
+	flex: none;
+	height: 34px;
+	padding: 0 8px 0 6px;
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	border-radius: max(6px, calc(var(--r-composer) - 7px));
+	background: #ffffff8c;
+	box-shadow: inset 0 0 0 0.5px #0000001a;
+	font-weight: 600;
+	transition: background 0.15s, transform 0.15s var(--ease);
+}
+.composer .who-chip:hover {
+	background: #ffffffd9;
+}
+.composer .who-chip:active {
+	transform: scale(0.96);
+}
+.composer .who-chip .doing {
+	font-weight: 500;
+	font-size: 12px;
+	color: var(--blue);
+}
+.composer .who-chip > span:last-child {
+	opacity: 0.45;
+}
+.composer .send {
+	flex: none;
+	width: 34px;
+	height: 34px;
+	border-radius: max(6px, calc(var(--r-composer) - 7px));
+	background: #1d1d1f;
+	color: #fff;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	transition: transform 0.25s var(--pop), background 0.2s;
+}
+.composer .send:hover {
+	transform: scale(1.08);
+}
+.composer .send:active {
+	transform: scale(0.88);
+}
+.composer .send.stop {
+	background: var(--red);
+}
+/* the second line, shown while the composer is in use: a file to send, the mode, the model */
+.composer .tools {
+	display: none;
+	align-items: center;
+	gap: 4px;
+	padding-top: 6px;
+}
+.composer.open .tools,
+.composer:focus-within .tools {
+	display: flex;
+	animation: rise-in 0.3s var(--spring) both;
+}
+.composer .spacer {
+	flex: 1;
+}
+.composer .chip,
+.composer .tool {
+	height: 26px;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 0 8px;
+	border-radius: var(--r-button);
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--soft);
+	white-space: nowrap;
+	transition: background 0.12s;
+}
+.composer .tool {
+	width: 28px;
+	padding: 0;
+	justify-content: center;
+}
+.composer .chip:hover,
+.composer .tool:hover,
+.composer .chip[aria-expanded="true"] {
+	background: #0000000f;
+}
+.composer .chip > span:last-child {
+	opacity: 0.45;
+}
+.composer .chip .sub {
+	color: var(--muted-2);
+}
+.composer .chip.warn {
+	color: var(--orange);
+}
+.composer .tool.on {
+	color: #fff;
+	background: var(--red);
+	animation: pulse 1.2s ease-in-out infinite;
+}
+.composer .dial {
+	width: 18px;
+	height: 18px;
+	margin: 0 5px;
+	border-radius: 50%;
+	background: conic-gradient(var(--muted-2) var(--fill, 0%), #00000017 0);
+	-webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px);
+	mask: radial-gradient(circle, transparent 5px, #000 5.5px);
+}
+.composer .dial.high {
+	background: conic-gradient(var(--orange) var(--fill, 0%), #00000017 0);
+}
+.composer .dial.full {
+	background: conic-gradient(var(--red) var(--fill, 0%), #00000017 0);
+}
+.composer .sending,
+.chat .sent {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	padding: 1px 1px 7px;
+}
+.composer .file,
+.chat .file {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	height: 24px;
+	padding: 0 4px 0 7px;
+	border-radius: var(--r-button);
+	background: #0000000d;
+	font-size: 12px;
+	font-weight: 500;
+}
+.chat .file {
+	padding-right: 8px;
+}
+.composer .file button {
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	opacity: 0.5;
+}
+.composer .file button:hover {
+	opacity: 1;
+	background: #0000001a;
+}
+@keyframes pulse {
+	50% {
+		opacity: 0.6;
+	}
+}
+
+/* the lists above the field: commands and agents */
+.chat-menu {
+	--tint-alpha: 0.86;
+	--blur: 36px;
+	width: 100%;
+	max-height: 260px;
+	overflow: auto;
+	padding: 6px;
+	border-radius: var(--r-menu);
+	display: flex;
+	flex-direction: column;
+	animation: rise-in 0.25s var(--spring) both;
+}
+.chat-menu[hidden] {
+	display: none;
+}
+.chat-menu button {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	padding: 6px 10px;
+	border-radius: max(4px, calc(var(--r-menu) - 4px));
+	text-align: left;
+	font-size: 13px;
+}
+.chat-menu button .avatar {
+	align-self: center;
+}
+.chat-menu button i {
+	font-style: normal;
+	opacity: 0.6;
+}
+.chat-menu button span:last-child {
+	color: var(--muted-2);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	flex: 1;
+}
+.chat-menu button.on {
+	background: var(--blue);
+	color: #fff;
+}
+.chat-menu button.on span:last-child {
+	color: #ffffffcc;
+}
+
+/* a popover that opens upward, from something at the foot of the screen */
+.popover.up {
+	transform-origin: 20% 100%;
+	overflow: auto;
+}
+.chat-pop {
+	width: 290px;
+}
+.chat-pop.wide {
+	width: 340px;
+}
+.chat-pop .menu-title,
+.sheet .menu-title {
+	padding: 6px 10px 3px;
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--muted-2);
+}
+.chat-pop .menu-note {
+	margin: 0;
+	padding: 2px 10px 6px;
+	font-size: 12px;
+	color: var(--muted-2);
+}
+.chat-pop .scroll {
+	max-height: 232px;
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+	flex: none;
+}
+.chat-pop .row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	padding: 7px 10px;
+	border-radius: max(4px, calc(var(--r-menu) - 4px));
+	text-align: left;
+	flex: none;
+}
+.chat-pop .row.slim {
+	padding: 5px 10px;
+}
+.chat-pop .row:hover,
+.chat-pop .row:focus-visible {
+	background: #0000000f;
+	outline: 0;
+}
+.chat-pop .row .text {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+.chat-pop .row .text b {
+	font-weight: 600;
+	font-size: 13px;
+}
+.chat-pop .row .text span {
+	font-size: 12px;
+	line-height: 1.35;
+	color: var(--muted-2);
+}
+.chat-pop .row:not(.slim) .text span {
+	white-space: normal;
+}
+.chat-pop .row.slim .text span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.chat-pop .row > span:last-child:not(.text) {
+	color: var(--blue);
+}
+.chat-pop .plus {
+	width: 26px;
+	height: 26px;
+	flex: none;
+	border-radius: 50%;
+	background: #0000000f;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	align-self: flex-start;
+}
+/* a row of words to choose one of: how hard the model thinks, the mode in a sheet */
+.scale {
+	display: flex;
+	padding: 2px;
+	margin: 2px 8px 6px;
+	border-radius: var(--r-button);
+	background: #0000000f;
+}
+.sheet .scale {
+	margin: 0;
+}
+.scale button {
+	flex: 1;
+	padding: 5px 4px;
+	border-radius: max(4px, calc(var(--r-button) - 2px));
+	font-size: 12px;
+	font-weight: 500;
+	white-space: nowrap;
+	transition: background 0.15s;
+}
+.scale button.on {
+	background: #fff;
+	box-shadow: 0 1px 3px #0000002e;
+	font-weight: 600;
+}
+

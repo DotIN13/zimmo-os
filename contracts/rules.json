@@ -1,0 +1,326 @@
+{
+  "about": "The one permission table (spec §9.3). can(actor, verb, resource) reads nothing else. Rules: yes, no, home (inside the person's folders; /System to read), cap:<name> (needs that capability for the resource), own (the actor made it or it is the actor), ask (needs the person's press, or a standing grant), core (only the Core itself).",
+  "capabilities": {
+    "fs.read": {
+      "arg": "path",
+      "label": "Read {name}",
+      "detail": "{short}"
+    },
+    "fs.write": {
+      "arg": "path",
+      "label": "Write {name}",
+      "detail": "{short}"
+    },
+    "net": {
+      "arg": "host",
+      "label": "Use the web",
+      "detail": "New sites ask first"
+    },
+    "secret": {
+      "arg": "name",
+      "label": "Use the secret {arg}",
+      "detail": "The key is added for it and never shown to it"
+    },
+    "screen.native": {
+      "label": "See native app windows",
+      "detail": "Snapshots of apps outside ZimmoOS"
+    },
+    "shell.customize": {
+      "arg": "part",
+      "label": "Change the desktop's look",
+      "detail": "Menu bar, dock, wallpaper, widgets"
+    },
+    "device.camera": {
+      "label": "Use the camera",
+      "detail": ""
+    },
+    "device.microphone": {
+      "label": "Use the microphone",
+      "detail": ""
+    },
+    "clipboard.read": {
+      "label": "Read the clipboard",
+      "detail": ""
+    },
+    "app.publish": {
+      "label": "Publish apps",
+      "detail": "Each publish would still ask"
+    },
+    "share.create": {
+      "label": "Share files",
+      "detail": "Each share would still ask"
+    },
+    "backend.run": {
+      "label": "Run app backends",
+      "detail": "Sandboxed, with their own key"
+    },
+    "zimmo.open": {
+      "label": "Open files and folders",
+      "detail": "As windows on your desktop"
+    },
+    "job.long": {
+      "label": "Run long jobs",
+      "detail": "Up to 8 hours unless you extend it"
+    },
+    "workers": {
+      "label": "Talk to your agents and direct them",
+      "detail": "Hand them work, follow it, stop it"
+    }
+  },
+  "verbs": {
+    "file.read": {
+      "person": "home",
+      "agent": "cap:fs.read",
+      "app": "cap:fs.read",
+      "service": "yes"
+    },
+    "file.write": {
+      "person": "home",
+      "agent": "cap:fs.write",
+      "app": "cap:fs.write",
+      "service": "no"
+    },
+    "file.delete": {
+      "person": "home",
+      "agent": "cap:fs.write",
+      "app": "cap:fs.write",
+      "service": "no"
+    },
+    "file.purge": {
+      "person": "home",
+      "agent": "no",
+      "app": "no",
+      "service": "no"
+    },
+    "file.bind": {
+      "person": "home",
+      "agent": "cap:fs.write",
+      "app": "no",
+      "service": "no"
+    },
+    "file.bind.agent-app": {
+      "person": "yes",
+      "agent": "ask",
+      "app": "no",
+      "service": "no"
+    },
+    "app.read": {
+      "person": "yes",
+      "agent": "yes",
+      "app": "yes",
+      "service": "yes"
+    },
+    "app.write": {
+      "person": "yes",
+      "agent": "cap:fs.write",
+      "app": "no",
+      "service": "no"
+    },
+    "app.disable": {
+      "person": "yes",
+      "agent": "own",
+      "app": "no",
+      "service": "no"
+    },
+    "app.publish": {
+      "person": "yes",
+      "agent": "ask",
+      "app": "no",
+      "service": "no"
+    },
+    "backend.run": {
+      "person": "yes",
+      "agent": "cap:backend.run",
+      "app": "no",
+      "service": "no"
+    },
+    "job.run": {
+      "person": "yes",
+      "agent": "cap:job.long",
+      "app": "no",
+      "service": "no"
+    },
+    "share.create": {
+      "person": "yes",
+      "agent": "ask",
+      "app": "no",
+      "service": "no"
+    },
+    "share.link": {
+      "person": "yes",
+      "agent": "no",
+      "app": "no",
+      "service": "no"
+    },
+    "shell.customize": {
+      "person": "yes",
+      "agent": "cap:shell.customize",
+      "app": "cap:shell.customize",
+      "service": "no"
+    },
+    "desktop.read": {
+      "person": "yes",
+      "agent": "yes",
+      "app": "no",
+      "service": "yes"
+    },
+    "window.open": {
+      "person": "home",
+      "agent": "cap:fs.read",
+      "app": "no",
+      "service": "no"
+    },
+    "window.read": {
+      "person": "home",
+      "agent": "cap:fs.read",
+      "app": "no",
+      "service": "yes"
+    },
+    "window.change": {
+      "person": "home",
+      "agent": "cap:fs.write",
+      "app": "cap:fs.write",
+      "service": "no",
+      "holds": true
+    },
+    "window.arrange": {
+      "person": "yes",
+      "agent": "cap:fs.read",
+      "app": "no",
+      "service": "no"
+    },
+    "window.close": {
+      "person": "yes",
+      "agent": "own",
+      "app": "no",
+      "service": "no"
+    },
+    "window.focus": {
+      "person": "yes",
+      "agent": "no",
+      "app": "no",
+      "service": "no"
+    },
+    "workspace.create": {
+      "person": "yes",
+      "agent": "yes",
+      "app": "no",
+      "service": "no"
+    },
+    "workspace.edit": {
+      "person": "yes",
+      "agent": "own",
+      "app": "no",
+      "service": "no"
+    },
+    "workspace.switch": {
+      "person": "yes",
+      "agent": "no",
+      "app": "no",
+      "service": "no"
+    },
+    "notify.ask": {
+      "person": "no",
+      "agent": "no",
+      "app": "no",
+      "service": "no",
+      "core": "yes"
+    },
+    "notify.question": {
+      "person": "yes",
+      "agent": "yes",
+      "app": "no",
+      "service": "no"
+    },
+    "notify.tell": {
+      "person": "yes",
+      "agent": "yes",
+      "app": "yes",
+      "service": "yes"
+    },
+    "notify.read": {
+      "person": "yes",
+      "agent": "own",
+      "app": "own",
+      "service": "yes"
+    },
+    "notify.answer": {
+      "person": "yes",
+      "agent": "no",
+      "app": "no",
+      "service": "no"
+    },
+    "task.create": {
+      "person": "yes",
+      "agent": "no",
+      "app": "no",
+      "service": "no"
+    },
+    "agent.message": {
+      "person": "yes",
+      "agent": "yes",
+      "app": "no",
+      "service": "no"
+    },
+    "task.read": {
+      "person": "yes",
+      "agent": "own",
+      "app": "no",
+      "service": "yes"
+    },
+    "task.undo": {
+      "person": "yes",
+      "agent": "own",
+      "app": "no",
+      "service": "no"
+    },
+    "log.read": {
+      "person": "yes",
+      "agent": "own",
+      "app": "no",
+      "service": "yes"
+    },
+    "event.read": {
+      "person": "yes",
+      "agent": "yes",
+      "app": "no",
+      "service": "yes"
+    },
+    "session.approve": {
+      "person": "yes",
+      "agent": "no",
+      "app": "no",
+      "service": "no"
+    },
+    "session.unlock": {
+      "person": "yes",
+      "agent": "no",
+      "app": "no",
+      "service": "no"
+    },
+    "key.create": {
+      "person": "yes",
+      "agent": "no",
+      "app": "no",
+      "service": "no"
+    },
+    "agent.create": {
+      "person": "yes",
+      "agent": "no",
+      "app": "no",
+      "service": "no"
+    },
+    "agent.edit": {
+      "person": "yes",
+      "agent": "no",
+      "app": "no",
+      "service": "no"
+    },
+    "agent.stop": {
+      "person": "yes",
+      "agent": "own",
+      "app": "no",
+      "service": "no"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+	"name": "zimmo-suite",
+	"version": "0.1.0",
+	"license": "Apache-2.0",
+	"description": "The suites that drive a Zimmo Core through its doors (spec §11.4): run on the Zimmo Core (target/debug/zimmod by default).",
+	"type": "module",
+	"private": true,
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"test": "node --test --test-timeout=120000 --test-force-exit test/"
+	}
+}
